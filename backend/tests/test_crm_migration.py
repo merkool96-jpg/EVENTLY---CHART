@@ -12,5 +12,5 @@ def test_19_schema5_preserves_v21_and_backs_up(tmp_path):
         assert c.execute('PRAGMA foreign_key_check').fetchall()==[]
     backups=list((tmp_path/'backups').glob('*.db'));assert len(backups)==1
     with sqlite3.connect(backups[0]) as c:assert c.execute('PRAGMA user_version').fetchone()[0]==4
-    migrate(path);assert len(list((tmp_path/'backups').glob('*.db')))==1
+    migrate(path,target_version=5);assert len(list((tmp_path/'backups').glob('*.db')))==1
 

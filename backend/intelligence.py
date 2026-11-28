@@ -26,14 +26,19 @@ class History:
             eid:e for eid,e in events.items()
             if e['date'] <= upper and e.get('occurrence') not in ('planned','cancelled')
         }
-        by_day = defaultdict(list)
-        for event in self.events.values():
-            by_day[event['date']].append(event)
-        self.keys = {}
-        for day, events_on_day in by_day.items():
-            ordered = all(e.get('start_time') for e in events_on_day)
-            for e in events_on_day:
-                self.keys[e['id']] = (day,e['start_time'] if ordered else '')
+        def occasion_keys(events, by_market=False):
+            groups = defaultdict(list)
+            for event in events:
+                groups[event.get('market_id') if by_market else None,event['date']].append(event)
+            result = {}
+            for (_, day), same_day in groups.items():
+                timed = all(e.get('start_time') for e in same_day)
+                for e in same_day:
+                    result[e['id']] = (day,e['start_time'] if timed else '')
+            return result
+
+        self.keys = occasion_keys(self.events.values())
+        self.local_keys = occasion_keys(self.events.values(),True)
         self.audiences = {eid:set() for eid in self.events}
         self.visits = {}
         self.local = {}
@@ -56,12 +61,12 @@ class History:
                 market = self.events[eid].get('market_id')
                 if market is not None:
                     local[market].append(eid)
-            self.local[pid] = dict(local)
+            self.local[pid] = {area:sorted(ids,key=lambda eid:(self.local_keys[eid],eid)) for area,ids in local.items()}
         calendars = defaultdict(lambda:defaultdict(list))
         self.global_calendar = defaultdict(list)
         for eid,event in self.events.items():
             self.global_calendar[self.keys[eid]].append(eid)
-            calendars[event.get('market_id')][self.keys[eid]].append(eid)
+            calendars[event.get('market_id')][self.local_keys[eid]].append(eid)
         self.calendars = {key:(sorted(items),items) for key,items in calendars.items()}
         self.global_keys = sorted(self.global_calendar)
         self._returns = {}
@@ -89,12 +94,12 @@ class History:
             for pid in audience:
                 (new if self.keys[self.visits[pid][0]] == self.keys[eid] else recurring).add(pid)
                 if market is not None:
-                    (local_new if self.keys[self.local[pid][market][0]] == self.keys[eid] else local_recurring).add(pid)
+                    (local_new if self.local_keys[self.local[pid][market][0]] == self.local_keys[eid] else local_recurring).add(pid)
         return {
             **dict.fromkeys(('free','positive','undefined','attendance','attributed_value'),0),
             **totals,'people':len(unique),'new_global':len(new),'new_market':len(local_new),
             'recurring_global':len(recurring),'recurring_market':len(local_recurring),
-            'events':len(ids),'unclassified_attendance':sum(len(self.audiences[eid]) for eid in ids if self.events[eid].get('market_id') is None)
+            'events':len(ids),'unclassified_events':sum(self.events[eid].get('market_id') is None for eid in ids),'unclassified_attendance':sum(len(self.audiences[eid]) for eid in ids if self.events[eid].get('market_id') is None)
         },unique
 
     def returns(self, eid, window, scope):
@@ -103,7 +108,7 @@ class History:
             return self._returns[key]
         event = self.events[eid]
         market = event.get('market_id')
-        first = self.keys[eid]
+        first = (self.local_keys if scope == 'local' else self.keys)[eid]
         base = self.audiences[eid]
         keys, calendar = self.calendars.get(market,([],{})) if scope == 'local' else (self.global_keys,self.global_calendar)
         offset = bisect_right(keys,first)
@@ -183,6 +188,8 @@ class History:
                 if value is not None and (kind,value) not in seen:
                     seen.add((kind,value))
                     tags.append(label)
+                    if kind=='market' and sum(k=='market' for k,_ in seen)==2:
+                        tags.append('Ingresso nei Partecipanti Cross-Area')
             timeline.append({'event':event,'milestones':tags,'occasion':self.keys[eid]})
         paths = self.path_pairs(visits, 'market_id')
         return {'timeline':timeline,'markets':self.geographic_profile(pid),'paths':paths,
@@ -215,17 +222,21 @@ class History:
             history = self.local[pid].get(market,[]) if market is not None else visits
             if not history:
                 continue
-            first_key = self.keys[history[0]]
-            first = [eid for eid in history if self.keys[eid]==first_key]
+            keys = self.local_keys if market is not None else self.keys
+            first_local_key = keys[history[0]]
+            first = [eid for eid in history if keys[eid]==first_local_key]
+            first_key = self.keys[first[0]]
             if not cohort.intersection(first):
                 continue
             qualified.add(pid)
             for format_id in {self.events[eid].get('format_id') for eid in first} - {None}:
                 first_formats[format_id].add(pid)
             counts['with_later_opportunity'] += bisect_right(self.global_keys,first_key)<len(self.global_keys)
+            observed = [eid for eid in visits if self.keys[eid]>=first_key]
             for n in (2,3,5,10):
-                counts[str(n)] += len(visits)>=n
-            counts['changed_market'] += len(self.local[pid])>=2
+                counts[str(n)] += len(observed)>=n
+            observed_markets = {self.events[eid].get('market_id') for eid in observed} - {None}
+            counts['changed_market'] += len(observed_markets)>=2
             prices = {price(self.events[eid]) for eid in first}
             starts_free = prices == {'free'}
             if starts_free:

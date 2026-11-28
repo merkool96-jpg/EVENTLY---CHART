@@ -42,6 +42,21 @@ class Impact(BaseModel):
 
 
 def register(app,db,get_db_path,lock):
+    class PeopleQuery(BaseModel):
+        q:str=''
+        filters:dict=Field(default_factory=dict)
+        sort:str='visits'
+        direction:str='desc'
+        ranked:bool=False
+        page:int=1
+        page_size:int=50
+
+    @app.post('/api/v2/people/query')
+    def people_query(body:PeopleQuery):
+        values=body.model_dump()
+        values['filters']=json.dumps(values['filters'])
+        return people(**values)
+
     @app.get('/api/v2/people')
     def people(q:str='',filters:str='{}',sort:str='visits',direction:str='desc',ranked:bool=False,page:int=1,page_size:int=50):
         try:f=Filters(**json.loads(filters))

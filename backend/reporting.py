@@ -1,4 +1,6 @@
 """Read models: distinct confirmed events rank people; event values stay dynamic."""
+from collections import defaultdict
+
 from .identity import groups, full_name, norm
 from .profiles import canonical_profiles
 from .participations import load_evidence,consolidate,STATES
@@ -13,9 +15,11 @@ def people_report(c, include_excluded=False):
     attach(c, es)
     evidence=load_evidence(c)
     overrides=[dict(r) for r in c.execute('SELECT * FROM participation_overrides WHERE active=1 ORDER BY id')]
+    if not include_excluded:
+        es = {eid:event for eid,event in es.items() if event.get('occurrence') not in ('planned','cancelled')}
     per_group={gid:{} for gid in members}
     for row in c.execute('SELECT * FROM attendance ORDER BY id'):
-        if row['event_id'] not in es or (not include_excluded and es[row['event_id']].get('occurrence') in ('planned','cancelled')):
+        if row['event_id'] not in es:
             continue
         gid=membership[row['person_id']]
         current=per_group[gid].setdefault(row['event_id'],{**{s:False for s in STATES},'amount':0,'records':[]})
@@ -44,10 +48,18 @@ def people_report(c, include_excluded=False):
 
 def events_report(c, report=None):
     people,es,_=report if report is not None else people_report(c)
+    totals=defaultdict(lambda:defaultdict(int))
+    fields={'participants':'confirmed','registrations':'registered','unknown':'unknown',
+            'absent':'absent','cancelled':'cancelled','conflicts':'conflict','actual_spend':'amount'}
+    for person in people:
+        for eid,visit in person['event_data'].items():
+            event_totals=totals[eid]
+            for key,field in fields.items():
+                event_totals[key]+=visit[field]
     for e in es.values():
-        values=[p['event_data'][e['id']] for p in people if e['id'] in p['event_data']]
-        e.update(participants=sum(v['confirmed'] for v in values),registrations=sum(v['registered'] for v in values),unknown=sum(v['unknown'] for v in values),absent=sum(v['absent'] for v in values),cancelled=sum(v['cancelled'] for v in values),conflicts=sum(v['conflict'] for v in values),actual_spend=sum(v['amount'] for v in values))
-        e['attributed_value']=None if e['participant_value_cents'] is None else e['participants']*e['participant_value_cents']
+        e.update({key:totals[e['id']][key] for key in fields})
+        value=e['participant_value_cents']
+        e['attributed_value']=None if value is None else e['participants']*value
     return sorted(es.values(),key=lambda e:(e['date'],e['id']),reverse=True)
 
 

@@ -1,5 +1,5 @@
 """One filter contract for paginated UI, Top 50, segments and exports."""
-from copy import deepcopy
+from bisect import bisect_right
 from datetime import date,timedelta
 from pydantic import BaseModel,Field,field_validator,model_validator
 from .reporting import matches_filter
@@ -42,7 +42,7 @@ class Filters(BaseModel):
     def bounds(self):
         if self.start and self.end and self.start>self.end:raise ValueError('Periodo non valido')
         if self.segment_start and self.segment_end and self.segment_start>self.segment_end:raise ValueError('Periodo segmento non valido')
-        if self.community_segment and self.community_segment not in ('super','regular','new','recovery','positive','vip_candidates','increased'):raise ValueError('Segmento non valido')
+        if self.community_segment and self.community_segment not in ('super','regular','new','recovery','positive','vip_candidates','increased','cross_area'):raise ValueError('Segmento non valido')
         if self.max_visits is not None and self.max_visits<self.min_visits:raise ValueError('Limiti presenze invertiti')
         if self.max_value is not None and self.max_value<self.min_value:raise ValueError('Limiti valore invertiti')
         return self
@@ -52,6 +52,8 @@ def select_people(report,filters=None,q='',sort='visits',direction='desc',ranked
     f=filters if isinstance(filters,Filters) else Filters(**(filters or {}))
     people,events,_=report
     market_events = {eid:e for eid,e in events.items() if e.get("market_id")==f.market_id} if f.market_id is not None else events
+    today = date.today().isoformat()
+    event_days = sorted(e['date'] for e in market_events.values() if e['date']<=today and e.get('occurrence') not in ('planned','cancelled'))
     selected=[]
     person_ids=set(f.person_ids) if f.person_ids is not None else None
     scoped=bool(f.market_id or f.event_id or f.category or f.start or f.end or f.pricing)
@@ -60,7 +62,10 @@ def select_people(report,filters=None,q='',sort='visits',direction='desc',ranked
         if f.vip is not None and original.get('vip',False)!=f.vip:continue
         if f.tag_ids and not set(f.tag_ids)<={t['id'] for t in original.get('tags',[])}:continue
         if (f.reward_campaign is not None or f.reward_status) and not any((f.reward_campaign is None or r['campaign_id']==f.reward_campaign) and (not f.reward_status or r['status']==f.reward_status) for r in original.get('_reward_info',[])):continue
-        if f.community_segment:
+        if f.community_segment == 'cross_area':
+            from .community import cross_area
+            if not cross_area(original,events,f.market_id,f.asof or today):continue
+        elif f.community_segment:
             from .community import match
             scoped_person = original if f.market_id is None else {**original,'event_data':{eid:v for eid,v in original['event_data'].items() if events[eid].get('market_id')==f.market_id}}
             scoped_events = events if f.market_id is None else market_events
@@ -86,7 +91,8 @@ def select_people(report,filters=None,q='',sort='visits',direction='desc',ranked
         if f.quality=='no_contacts' and (p['email'] or p['phone']):continue
         if f.quality=='conflict' and not any(v['conflict'] for v in visits.values()):continue
         if f.inactive_days is not None and (not original['last_seen'] or original['last_seen']>(date.today()-timedelta(days=f.inactive_days)).isoformat()):continue
-        p['later_events']=sum(e['date']>original['last_seen'] and e['date']<=date.today().isoformat() for e in events.values()) if original['last_seen'] else 0
+        last = original['last_seen'] if f.market_id is None else p['last_seen']
+        p['later_events']=len(event_days)-bisect_right(event_days,last) if last else 0
         selected.append(p)
     if sort not in ('name','visits','registrations','value','last_seen'):sort='visits'
     selected.sort(key=lambda p:(-p['visits'],''.join(chr(255-ord(ch)) for ch in (p['last_seen'] or '')),p['name'].casefold(),p['id']))

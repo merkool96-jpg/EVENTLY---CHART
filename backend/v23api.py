@@ -79,10 +79,12 @@ def register(app, db):
             return {**metrics,'cross_area':len(cross),'cross_ids':cross,'market_id':market_id}
 
     @app.get('/api/v23/cross-area')
-    def cross_area(market_id:int|None=None, page:int=Query(1,ge=1)):
+    def cross_area(market_id:int|None=None, page:int=Query(1,ge=1), start:date|None=None,end:date|None=None):
+        check_period(start,end)
         with db() as c:
             h = History(c)
-            pids = h.cross_area(market_id)
+            cohort = set().union(*(h.audiences[eid] for eid in h.cohort(market_id,start,end)))
+            pids = [pid for pid in h.cross_area(market_id) if pid in cohort]
             rows = [{'id':pid,'name':h.people[pid]['name'],'markets':h.geographic_profile(pid),
                      'paths':h.path_pairs(h.visits[pid],'market_id')} for pid in pids[(page-1)*50:page*50]]
             return {'count':len(pids),'rows':rows,'person_ids':sorted(pids)}

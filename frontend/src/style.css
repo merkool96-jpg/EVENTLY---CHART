@@ -1400,3 +1400,5 @@ select[multiple]{min-height:90px}.event-performance .table-wrap{max-width:100%}
 .v23-intelligence { margin-bottom: 1.25rem; }
 .v23-intelligence .mapping-grid { margin-block: .75rem; }
 .v23-intelligence details { margin-block: .5rem; }
+.v23-overlap { display: grid; gap: .4rem; margin: .75rem 0; }
+.v23-overlap meter { max-width: 45%; margin-inline: .5rem; }

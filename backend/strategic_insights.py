@@ -41,6 +41,10 @@ def generate(h, ids, market, start, end, rules, preferences):
     incomplete = [eid for eid in ids if h.returns(eid,3,'global')['status'] != 'complete']
     if incomplete:
         add('windows','Finestre di ritorno da verificare',events=incomplete,rule='Copertura o calendario insufficienti entro 3 occasioni',quality='insufficient')
+    incomplete_data = [eid for eid in ids if not coverage(h.events[eid])]
+    if incomplete_data:
+        add('coverage','Storico delle presenze da verificare',events=incomplete_data,
+            rule='Completezza delle presenze non attestata sulla scheda evento',quality='insufficient')
     unconfirmed = [eid for eid in ids if h.unconfirmed[eid]]
     if unconfirmed:
         add('unconfirmed','Partecipazioni da verificare',events=unconfirmed,rule='Stati diversi da confermato',
@@ -49,15 +53,15 @@ def generate(h, ids, market, start, end, rules, preferences):
     recovery = defaultdict(set)
     recovery_events = defaultdict(set)
     cutoff = str(end or h.today)
-    for pid in cohort_people:
+    for pid in h.people:
         for area,visits in h.local[pid].items():
             if area not in markets:
                 continue
-            visited = [eid for eid in visits if h.keys[eid][0] <= cutoff]
+            visited = [eid for eid in visits if h.local_keys[eid][0] <= cutoff]
             if len(visited) < rules.loyal_visits:
                 continue
             keys,calendar = h.calendars[area]
-            missed = [k for k in keys if h.keys[visited[-1]] < k and k[0] <= cutoff]
+            missed = [k for k in keys if h.local_keys[visited[-1]] < k and (not start or str(start)<=k[0]) and k[0] <= cutoff]
             if len(missed) >= rules.missed_occasions and all(coverage(h.events[eid]) for k in missed for eid in calendar[k]):
                 recovery[area].add(pid)
                 recovery_events[area].update(eid for k in missed for eid in calendar[k])

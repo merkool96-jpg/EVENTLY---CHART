@@ -171,6 +171,7 @@ function App() {
     [imports, setImports] = useState<ImportEntry[]>([]);
   const [peoplePreset,setPeoplePreset]=useState<any>(null);
   const [market,setMarket]=useState('');
+  const [analyticsTab,setAnalyticsTab]=useState('loyalty');
   const catalogResult=useData('/v23/catalog?revision='+panelVersion);
   const catalog=catalogResult.data||[];
   const analysisPage=['Dashboard','Partecipanti','Top 50','Segmenti Community','Community Analytics','Performance eventi'].includes(page);
@@ -328,6 +329,7 @@ function App() {
               className={page === label ? "active" : ""}
               onClick={() => {
                 setPeoplePreset(null);
+                setAnalyticsTab('loyalty');
                 setPage(label);
                 setQuery("");
               }}
@@ -416,8 +418,8 @@ function App() {
               </button>
             </div>
           )}
-          {analysisPage&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
-          {page==='Dashboard'&&<GeoOverview market={market} version={panelVersion} openPeople={openPeople}/>}
+          {analysisPage&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{page==='Partecipanti'&&peoplePreset?.person_ids&&<small>Elenco della transizione o del gruppo selezionato. Metriche profilo sull’intero storico.</small>}{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
+          {page==='Dashboard'&&<GeoOverview market={market} version={panelVersion} openPeople={openPeople} openInsights={()=>{setAnalyticsTab('insights');setPage('Community Analytics')}}/>}
           {stats && page === "Dashboard" && (
             <>
               {stats.unknown > 0 && (
@@ -547,13 +549,13 @@ function App() {
             </>
           )}
           {page==='Eventi'&&<Classification events={events} catalog={catalog} onChange={catalogChanged}/>}
-          {page==='Eventi'&&<EventsPage events={events} onOpen={setWorkspace} onEdit={openEvent} onCreate={()=>openEvent()} onImport={id=>{setTarget(String(id));setModal('import')}} onArchive={e=>{void act(()=>api('/v2/events/'+e.id+'/archive',json({archived:!e.archived})),e.archived?'Evento ripristinato':'Evento archiviato')}}/>}
+          {page==='Eventi'&&<EventsPage events={events} catalog={catalog} onOpen={setWorkspace} onEdit={openEvent} onCreate={()=>openEvent()} onImport={id=>{setTarget(String(id));setModal('import')}} onArchive={e=>{void act(()=>api('/v2/events/'+e.id+'/archive',json({archived:!e.archived})),e.archived?'Evento ripristinato':'Evento archiviato')}}/>}
           {(page==='Partecipanti'||page==='Top 50')&&<PeoplePage key={page+":"+String(peoplePreset?panelVersion:"")} market={peoplePreset?.person_ids?'':market} version={panelVersion} ranked={page==='Top 50'} onOpen={showProfile} preset={peoplePreset}/>}
           {page==='Importazioni'&&<ImportHistory/>}
           {page==='Segmenti Community'&&<CommunitySegments market={market} onSegment={openSegment} version={panelVersion}/>}
           {page==='VIP & Rewards'&&<VIPConsole onSegment={openSegment} onOpen={showProfile} version={panelVersion}/>}
           {page==='Performance eventi'&&<><Intelligence {...intelligence} comparison/>{!market&&<EventComparison version={panelVersion}/>}</>}
-          {page==='Community Analytics'&&<Intelligence {...intelligence}/>}
+          {page==='Community Analytics'&&<Intelligence {...intelligence} initialTab={analyticsTab}/>}
           {page==='Community Analytics'&&!market&&<AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={filters=>{setPeoplePreset(filters);setPanelVersion(v=>v+1);setPage('Partecipanti')}}/>}
           {page==='Qualità Dati'&&<QualityPage onOpen={showProfile} onEvent={setWorkspace} onChange={()=>{void refresh()}}/>}
           {page==='Impostazioni'&&<SettingsPage/>}

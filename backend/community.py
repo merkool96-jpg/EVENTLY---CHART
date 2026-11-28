@@ -42,6 +42,14 @@ def match(p,events,key,config,asof=None,start='',end=''):
     return False
 
 
+def cross_area(person, events, market_id, until):
+    markets = {events[eid].get('market_id') for eid,visit in person['event_data'].items()
+               if visit['confirmed'] and events[eid]['date']<=until
+               and events[eid].get('occurrence') not in ('planned','cancelled')}
+    markets.discard(None)
+    return len(markets)>=2 and (market_id is None or market_id in markets)
+
+
 def segments(c,report,start='',end='',asof=None,market_id=None):
     from .querying import select_people
     config=settings(c);today=date.fromisoformat(asof) if asof else date.today();end=end or today.isoformat();start=start or (today-timedelta(days=364)).isoformat()
@@ -64,6 +72,11 @@ def segments(c,report,start='',end='',asof=None,market_id=None):
         f={'community_segment':key,**({'market_id':market_id} if market_id is not None else {})}
         if key=='new':f.update(segment_start=start,segment_end=end)
         results.append({'key':key,'name':name,'definition':definition,'count':len(ids),'previous_count':prior,'change':None if key=='vip_candidates' else len(ids)-prior,'comparison':('Stato VIP storico non ricostruito: variazione non disponibile' if key=='vip_candidates' else comparison),'filters':f})
+    if any(e.get('market_id') is not None for e in report[1].values()):
+        f = {'community_segment':'cross_area','market_id':market_id}
+        active = len(select_people(report,f))
+        results.append({'key':'cross_area','name':'Partecipanti Cross-Area','definition':'Presenze in almeno due mercati',
+                        'count':active,'change':None,'comparison':'Storico disponibile fino a oggi','filters':f})
     for row in c.execute('SELECT * FROM crm_segments WHERE archived=0 ORDER BY id'):
         f=json.loads(row['filters']);
         if market_id is not None:f['market_id']=market_id

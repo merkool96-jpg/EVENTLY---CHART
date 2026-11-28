@@ -83,6 +83,7 @@ def save_entry(c, kind, entry, entry_id=None):
     key = normalized(entry.name)
     if c.execute('SELECT 1 FROM geo_catalog WHERE kind=? AND normalized=? AND id!=?', (kind,key,entry_id or 0)).fetchone():
         raise HTTPException(409, 'Esiste già una classificazione equivalente')
+    token = None
     if entry_id is None:
         entry_id = c.execute('INSERT INTO geo_catalog(kind,name,normalized) VALUES(?,?,?)', (kind,entry.name,key)).lastrowid
     else:
@@ -91,13 +92,9 @@ def save_entry(c, kind, entry, entry_id=None):
             raise HTTPException(404, 'Classificazione non trovata')
         c.execute('UPDATE geo_catalog SET name=?,normalized=? WHERE id=?', (entry.name,key,entry_id))
         change = {'id':entry_id,'kind':kind,'before':row['name'],'after':entry.name}
-        c.execute("INSERT INTO geo_changes(token,changes,state) VALUES(?,?,'catalog')", (secrets.token_urlsafe(24),json.dumps(change)))
-    return {'id':entry_id}
-
-
-def current(c, event_id):
-    row = c.execute('SELECT * FROM geo_events WHERE event_id=?', (event_id,)).fetchone()
-    return dict(row) if row else {'event_id':event_id, **dict.fromkeys(FIELDS), 'revision':0}
+        token = secrets.token_urlsafe(24)
+        c.execute("INSERT INTO geo_changes(token,changes,state) VALUES(?,?,'catalog')", (token,json.dumps(change)))
+    return {'id':entry_id,'token':token}
 
 
 def preview(c, body):
@@ -129,6 +126,19 @@ def preview(c, body):
 
 def apply(c, token, undo=False):
     row = c.execute('SELECT * FROM geo_changes WHERE token=?', (token,)).fetchone()
+    if undo and row and row['state']=='catalog':
+        change = json.loads(row['changes'])
+        current_entry = c.execute('SELECT name FROM geo_catalog WHERE id=?',(change['id'],)).fetchone()
+        newer = c.execute("SELECT 1 FROM geo_changes WHERE state IN ('catalog','catalog_undone') AND rowid > (SELECT rowid FROM geo_changes WHERE token=?) AND json_extract(changes,'$.id')=?",
+                          (token,change['id'])).fetchone()
+        duplicate = c.execute('SELECT 1 FROM geo_catalog WHERE kind=? AND normalized=? AND id!=?',
+                              (change['kind'],normalized(change['before']),change['id'])).fetchone()
+        if newer or duplicate or not current_entry or current_entry['name']!=change['after']:
+            raise HTTPException(409,'La voce del catalogo è cambiata')
+        c.execute('UPDATE geo_catalog SET name=?,normalized=? WHERE id=?',
+                  (change['before'],normalized(change['before']),change['id']))
+        c.execute("UPDATE geo_changes SET state='catalog_undone' WHERE token=?",(token,))
+        return {'ok':True}
     expected = 'applied' if undo else 'preview'
     if not row or row['state'] != expected:
         raise HTTPException(409, 'Operazione non disponibile')

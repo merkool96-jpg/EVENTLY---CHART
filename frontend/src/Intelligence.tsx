@@ -28,7 +28,7 @@ function Choices({choices}:{choices:Record<string,string>}) {
 }
 export function MarketSelect({catalog,market,change}:{catalog:CatalogEntry[];market:string;change:(v:string)=>void}) {
   return <label>Mercato analizzato
-    <select value={market} onChange={e=>change(e.target.value)}>
+    <select aria-label="Mercato analizzato" value={market} onChange={e=>change(e.target.value)}>
       <option value="">Totale</option>
       {catalog.filter(c=>c.kind==='market').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
     </select>
@@ -58,13 +58,13 @@ export function Classification({events,catalog,onChange,initial}:{events:EventRe
       {!events.length&&<p>Nessun evento da classificare.</p>}
     </div></fieldset>}
     <div className="mapping-grid">
-      {Object.entries(kinds).map(([key,title])=><label key={key}>{title}<select value={shown(key+'_id')} onChange={e=>change(key+'_id',e.target.value)}>
+      {Object.entries(kinds).map(([key,title])=><label key={key}>{title}<select aria-label={title} value={shown(key+'_id')} onChange={e=>change(key+'_id',e.target.value)}>
         <option value="">{initial?'Da classificare':'Mantieni valore'}</option>{!initial&&<option value="-">Rimuovi classificazione</option>}
         {catalog.filter(c=>c.kind===key).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
       </select></label>)}
       <label>Ora locale<input type="time" value={shown('start_time').slice(0,5)} onChange={e=>change('start_time',e.target.value)}/></label>
-      <label>Svolgimento<select value={shown('occurrence')} onChange={e=>change('occurrence',e.target.value)}><option value="">{initial?'Stato storico da verificare':'Mantieni valore'}</option><Choices choices={occurrence}/></select></label>
-      <label>Dati di presenza<select value={shown('attendance_coverage')} onChange={e=>change('attendance_coverage',e.target.value)}><option value="">Da verificare / mantieni</option><Choices choices={coverage}/></select></label>
+      <label>Svolgimento<select aria-label="Svolgimento" value={shown('occurrence')} onChange={e=>change('occurrence',e.target.value)}><option value="">{initial?'Stato storico da verificare':'Mantieni valore'}</option><Choices choices={occurrence}/></select></label>
+      <label>Dati di presenza<select aria-label="Dati di presenza" value={shown('attendance_coverage')} onChange={e=>change('attendance_coverage',e.target.value)}><option value="">Da verificare / mantieni</option><Choices choices={coverage}/></select></label>
     </div>
     <div className="toolbar"><button disabled={busy||!selected.length||!Object.keys(patch).length} onClick={()=>run(async()=>{
       const assignment=Object.fromEntries(Object.entries(patch).filter(([,v])=>initial||v!=='').map(([key,v])=>[key,!v||v==='-'?null:key.endsWith('_id')?Number(v):v]));
@@ -86,20 +86,20 @@ export function Classification({events,catalog,onChange,initial}:{events:EventRe
     </form></details>
     <details><summary>Storico classificazioni</summary><Load result={history}/>{history.data?.filter((r:any)=>!initial||Array.isArray(r.changes)&&r.changes.some((c:any)=>c.before.event_id===initial.id)).map((row:any)=><div className="history-row" key={row.token}>
       <span>{row.created_at} · {Array.isArray(row.changes)?row.changes.map((c:any)=>c.name).join(', '):row.changes.before+' → '+row.changes.after}</span>
-      {row.state==='applied'&&<button disabled={busy} onClick={()=>run(async()=>{await api('/v23/classification/'+row.token+'/undo','POST');refresh('Classificazione annullata');})}>Annulla modifica</button>}
-      {row.state==='undone'&&<span>Annullata</span>}
+      {(row.state==='applied'||row.state==='catalog')&&<button disabled={busy} onClick={()=>run(async()=>{await api('/v23/classification/'+row.token+'/undo','POST');refresh('Classificazione annullata');})}>Annulla modifica</button>}
+      {(row.state==='undone'||row.state==='catalog_undone')&&<span>Annullata</span>}
     </div>)}</details>
   </details>;
 }
 
 type Context = {market:string; version:number; catalog:CatalogEntry[]; events:EventRef[]; openPeople:OpenPeople; openEvent:(id:number)=>void};
-export function GeoOverview({market,version,openPeople}:{market:string;version:number;openPeople:OpenPeople}) {
+export function GeoOverview({market,version,openPeople,openInsights}:{market:string;version:number;openPeople:OpenPeople;openInsights:()=>void}) {
   const r=useData('/v23/overview?'+params({market_id:market,revision:version}));
   const d=r.data;
   return <section className="panel"><h2>Community per mercato</h2><Load result={r}/>
-    {!r.loading&&d&&<><div className="metrics">
+    {!r.loading&&Array.isArray(d?.cross_ids)&&<><div className="metrics">
       {Object.entries({people:'Persone con presenza confermata',attendance:'Presenze confermate',new_global:'Nuovi per EVENTLY',new_market:'Nuovi nel mercato',unclassified_attendance:'Presenze da classificare'}).map(([key,title])=><div className="metric" key={key}><small>{title}</small><h3>{d[key]}</h3></div>)}
-    </div><PeopleLink ids={d.cross_ids} open={openPeople} text="Partecipanti Cross-Area"/></>}
+    </div><PeopleLink ids={d.cross_ids} open={openPeople} text="Partecipanti Cross-Area"/>{d.unclassified_events>0&&<p>{d.unclassified_events} eventi senza mercato assegnato.</p>}<button onClick={openInsights}>Apri Strategic Insights</button></>}
   </section>;
 }
 export function IndividualJourney({id,catalog,version,openEvent}:{id:number;catalog:CatalogEntry[];version:number;openEvent:(id:number)=>void}) {
@@ -116,8 +116,8 @@ export function IndividualJourney({id,catalog,version,openEvent}:{id:number;cata
   </>}</section>;
 }
 
-export function Intelligence({market,version,events,catalog,openPeople,openEvent,comparison=false}:Context&{comparison?:boolean}) {
-  const [tab,setTab]=useState(comparison?'compare':'loyalty');
+export function Intelligence({market,version,events,catalog,openPeople,openEvent,comparison=false,initialTab='loyalty'}:Context&{comparison?:boolean;initialTab?:string}) {
+  const [tab,setTab]=useState(comparison?'compare':initialTab);
   const [start,setStart]=useState(''),[end,setEnd]=useState(''),[window,setWindow]=useState('3'),[scope,setScope]=useState('global');
   const [format,setFormat]=useState(''),[initial,setInitial]=useState(''),[economic,setEconomic]=useState(''),[min,setMin]=useState(''),[max,setMax]=useState('');
   const [dimension,setDimension]=useState('event'),[a,setA]=useState(''),[b,setB]=useState('');
@@ -126,7 +126,7 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
   const base={market_id:market,start,end,revision:version};
   const queries:Record<string,Record<string,string|number>>={
     loyalty:{...base,window,scope},journey:{...base,format_id:format,initial,pricing:economic,min_visits:min,max_visits:max},
-    insights:base,compare:{...base,dimension,a,b,scope},'cross-area':{market_id:market,page:crossPage,revision:version}
+    insights:base,compare:{...base,dimension,a,b,scope},'cross-area':{...base,page:crossPage}
   };
   const r=useData(tab==='compare'&&(!a||!b)?null:'/v23/'+tab+'?'+params(queries[tab]));
   const d=r.loading||r.error?null:r.data;
@@ -144,7 +144,7 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
     <h2>{comparison?'Event Comparison Pro':'Geografia e percorsi della community'}</h2>
     {!comparison&&<div className="toolbar" aria-label="Analisi disponibili">{Object.entries({loyalty:'Loyalty',journey:'Customer Journey','cross-area':'Cross-Area',insights:'Strategic Insights'}).map(([key,title])=><button key={key} aria-pressed={tab===key} className={tab===key?'primary':''} onClick={()=>{setTab(key);setCrossPage(1);setInspect('');}}>{title}</button>)}</div>}
     <div className="mapping-grid">
-      {tab!=='cross-area'&&<><label>Dal<input type="date" value={start} onChange={e=>setStart(e.target.value)}/></label><label>Al<input type="date" value={end} onChange={e=>setEnd(e.target.value)}/></label></>}
+      {<><label>Dal<input type="date" value={start} onChange={e=>{setStart(e.target.value);setCrossPage(1);}}/></label><label>Al<input type="date" value={end} onChange={e=>{setEnd(e.target.value);setCrossPage(1);}}/></label></>}
       {(tab==='loyalty'||tab==='compare')&&<label>Ambito del ritorno<select value={scope} onChange={e=>setScope(e.target.value)}><option value="global">Globale</option><option value="local">Stesso mercato</option></select></label>}
       {tab==='loyalty'&&<label>Ritorno entro<select value={window} onChange={e=>setWindow(e.target.value)}>{[30,60,90,180,3,5].map(n=><option value={n} key={n}>{n} {n<10?'occasioni':'giorni'}</option>)}</select></label>}
       {tab==='journey'&&<>
@@ -155,8 +155,8 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
         <label>Massimo presenze<input type="number" min="0" value={max} onChange={e=>setMax(e.target.value)}/></label>
       </>}
       {tab==='compare'&&<>
-        <label>Confronta per<select value={dimension} onChange={e=>{setDimension(e.target.value);setA('');setB('');}}><Choices choices={{event:'Evento',...kinds,pricing:'Valore convenzionale'}}/></select></label>
-        {[[a,setA],[b,setB]].map(([value,set],i)=><label key={i}>Gruppo {i?'B':'A'}<select value={value as string} onChange={e=>(set as (v:string)=>void)(e.target.value)}><option value="">Seleziona</option>{choice.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>)}
+        <label>Confronta per<select aria-label="Confronta per" value={dimension} onChange={e=>{setDimension(e.target.value);setA('');setB('');}}><Choices choices={{event:'Evento',...kinds,pricing:'Valore convenzionale'}}/></select></label>
+        {[[a,setA],[b,setB]].map(([value,set],i)=><label key={i}>Gruppo {i?'B':'A'}<select aria-label={i?"Gruppo B":"Gruppo A"} value={value as string} onChange={e=>(set as (v:string)=>void)(e.target.value)}><option value="">Seleziona</option>{choice.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>)}
       </>}
     </div>
     <div className="toolbar"><button onClick={reset}>Ripristina filtri</button><a href={'/api/v23/report?'+params(base)}>Scarica report geografico XLSX</a></div>
@@ -182,11 +182,14 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
       <div className="pagination"><button disabled={crossPage===1} onClick={()=>setCrossPage(crossPage-1)}>Precedente</button><span>Pagina {crossPage}</span><button disabled={crossPage*50>=d.count} onClick={()=>setCrossPage(crossPage+1)}>Successiva</button></div>
       {d.rows.map((row:any)=><div className="history-row" key={row.id}><span><strong>{row.name}</strong>{row.markets.map((m:any)=><small key={m.market_id}>{label(catalog,m.market_id)} · {m.visits} presenze · {dateIt(m.first)} – {dateIt(m.last)}</small>)}<small>{row.paths.map(([a,b]:number[])=>label(catalog,a)+' → '+label(catalog,b)).join(' · ')}</small></span><PeopleLink ids={[row.id]} open={openPeople}/></div>)}
     </>}
-    {tab==='compare'&&d&&<><p>{d.common} persone in comune · {d.common}/{d.a.people} di A ({percent(d.a_share)}) · {d.common}/{d.b.people} di B ({percent(d.b_share)}) · {d.common}/{d.union} nell’unione ({percent(d.union_share)})</p>
+    {tab==='compare'&&d&&<><p>Nuovi e ricorrenti sono persone uniche per metrica. La stessa persona può essere nuova in un evento e ricorrente in un altro dello stesso gruppo.</p><p>{d.common} persone in comune · {d.common}/{d.a.people} di A ({percent(d.a_share)}) · {d.common}/{d.b.people} di B ({percent(d.b_share)}) · {d.common}/{d.union} nell’unione ({percent(d.union_share)})</p>
       <PeopleLink ids={d.person_ids} open={openPeople} text="Apri il pubblico in comune"/>
+      <div className="v23-overlap">
+        {[[d.a_share,'Quota A presente anche in B'],[d.b_share,'Quota B presente anche in A']].map(([share,title])=>share!=null&&<label key={title}>{title} <meter min="0" max="1" value={share} aria-label={title}/>{percent(share)}</label>)}
+      </div>
       {(!d.a.events||!d.b.events)&&<p>Dati insufficienti per almeno un gruppo.</p>}
       <div className="table-wrap"><table><thead><tr><th>Metrica</th><th>Gruppo A</th><th>Gruppo B</th><th>Differenza B − A</th></tr></thead><tbody>
-        {Object.entries({attendance:'Presenze',people:'Persone uniche',new_global:'Nuovi globali',new_market:'Nuovi nel mercato',recurring_global:'Ricorrenti globali',recurring_market:'Ricorrenti nel mercato',become_regular:'Diventati abituali dopo',free:'Presenze gratuite',positive:'Presenze a valore positivo',attributed_value:'Valore attribuito'}).map(([key,title])=><tr key={key}><th>{title}</th>{[d.a[key],d.b[key],d.b[key]-d.a[key]].map((val,i)=><td key={i}>{key==='attributed_value'?euro(val):val}</td>)}</tr>)}
+        {Object.entries({attendance:'Presenze',people:'Persone uniche',new_global:'Nuovi globali',new_market:'Nuovi nel mercato',recurring_global:'Ricorrenti globali',recurring_market:'Ricorrenti nel mercato',become_regular:'Diventati abituali dopo',free:'Presenze gratuite',positive:'Presenze a valore positivo',attributed_value:'Valore attribuito'}).map(([key,title])=><tr key={key}><th>{title}</th>{[d.a[key],d.b[key],d.b[key]-d.a[key]].map((val,i)=><td key={i}>{key==='attributed_value'?euro(val):val}{i===2&&d.a[key]!==0&&<small>{percent(val/d.a[key])} rispetto ad A</small>}</td>)}</tr>)}
         {d.a.return_windows.map((row:any,i:number)=>{const right=d.b.return_windows[i];const comparable=row.rate!=null&&right.rate!=null&&row.complete_events===d.a.events&&right.complete_events===d.b.events;return <tr key={row.window}><th>Ritorno {row.window} {row.window<10?'occasioni':'giorni'}</th><td>{returnLabel(row)}<small>{coverageLabel(row)}</small></td><td>{returnLabel(right)}<small>{coverageLabel(right)}</small></td><td>{comparable?percent(right.rate-row.rate):'Copertura insufficiente'}</td></tr>;})}
         <tr><th>Eventi</th><td>{d.a.event_ids.map(eventButton)}<PeopleLink ids={d.a.person_ids} open={openPeople}/></td><td>{d.b.event_ids.map(eventButton)}<PeopleLink ids={d.b.person_ids} open={openPeople}/></td><td>{d.b.events-d.a.events}</td></tr>
       </tbody></table></div>
