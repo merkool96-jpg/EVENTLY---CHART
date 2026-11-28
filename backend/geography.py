@@ -12,7 +12,7 @@ from .crm import normalized
 
 Kind = Literal['market', 'region', 'city', 'venue', 'format', 'edition']
 KINDS = ('market', 'region', 'city', 'venue', 'format', 'edition')
-FIELDS = (*[kind + '_id' for kind in KINDS], 'start_time', 'occurrence', 'attendance_coverage')
+FIELDS = (*[kind + '_id' for kind in KINDS], 'start_time', 'occurrence', 'attendance_coverage', 'entry_mode')
 
 
 def upgrade(path):
@@ -60,6 +60,7 @@ class Assignment(BaseModel):
     edition_id: int | None = None
     start_time: time | None = None
     occurrence: Literal['held', 'planned', 'cancelled'] | None = None
+    entry_mode: Literal['free', 'paid', 'mixed'] | None = None
     attendance_coverage: Literal['complete', 'incomplete', 'unknown'] | None = None
 
     @field_validator('start_time')
@@ -147,12 +148,12 @@ def apply(c, token, undo=False):
     assignments = {item['event_id']:dict(item) for item in c.execute('SELECT * FROM geo_events')}
     target, source = ('before','after') if undo else ('after','before')
     for change in json.loads(row['changes']):
-        before = change[source]
+        before = {'entry_mode':None, **change[source]}
         eid = before['event_id']
         current_row = assignments.get(eid, {'event_id':eid, **dict.fromkeys(FIELDS), 'revision':0})
         if current_row != before:
             raise HTTPException(409, 'Classificazione cambiata. Riapri l’anteprima')
-        values = {**change[target], 'revision':before['revision'] + 1}
+        values = {'entry_mode':None, **change[target], 'revision':before['revision'] + 1}
         columns = tuple(values)
         c.execute(
             f"INSERT INTO geo_events({','.join(columns)}) VALUES({','.join('?' for _ in columns)}) "
@@ -168,4 +169,4 @@ def attach(c, events):
         return
     for row in c.execute('SELECT * FROM geo_events'):
         if row['event_id'] in events:
-            events[row['event_id']].update({key:row[key] for key in FIELDS})
+            events[row['event_id']].update({key:row[key] for key in FIELDS if key in row.keys()})

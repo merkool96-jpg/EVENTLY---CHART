@@ -26,10 +26,30 @@ def backup_database(path):
     return target
 
 
-SCHEMA_VERSION = 6
+SCHEMA_VERSION = 7
 
 
 def migrate(path,target_version=SCHEMA_VERSION):
+    if target_version == 7:
+        with sqlite3.connect(path) as c:
+            current = c.execute('PRAGMA user_version').fetchone()[0]
+        if current > 7:
+            raise ValueError('Database più recente: usare una versione compatibile')
+        if current == 7:
+            return
+        if current < 6:
+            migrate(path, target_version=6)
+        else:
+            backup_database(path)
+        with sqlite3.connect(path) as c:
+            c.execute('PRAGMA foreign_keys=ON')
+            c.execute('BEGIN IMMEDIATE')
+            if c.execute('PRAGMA user_version').fetchone()[0] == 6:
+                c.execute("ALTER TABLE geo_events ADD COLUMN entry_mode TEXT CHECK(entry_mode IN ('free','paid','mixed'))")
+                if c.execute('PRAGMA integrity_check').fetchone()[0] != 'ok' or c.execute('PRAGMA foreign_key_check').fetchall():
+                    raise RuntimeError('Verifica schema 7 non riuscita')
+                c.execute('PRAGMA user_version=7')
+        return
     if target_version == 6:
         with sqlite3.connect(path) as c:
             current = c.execute('PRAGMA user_version').fetchone()[0]

@@ -22,7 +22,7 @@ from .reporting import people_report, events_report, public_person, matches_filt
 from .profiles import canonical_profiles,save_profile,recommend
 from .exporting import export_file
 
-app = FastAPI(title='EVENTLY', version='2.3.1')
+app = FastAPI(title='EVENTLY', version='2.3.2')
 @app.exception_handler(sqlite3.Error)
 async def storage_error(request,error):
     return JSONResponse(status_code=500,content={'detail':'Operazione non completata. I dati sono stati conservati: riprova o controlla il backup.'})
@@ -461,6 +461,8 @@ from .v22api import register as register_v22
 register_v22(app,db)
 from .v23api import register as register_v23
 register_v23(app,db)
+from .v232api import register as register_v232
+register_v232(app,db)
 
 DIST=Path(__file__).parent.parent/'frontend'/'dist'
 if DIST.exists():
