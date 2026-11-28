@@ -28,8 +28,8 @@ const origin = process.env.EVENTLY_URL || 'http://127.0.0.1:8053';
     }
     await page.goto(origin);
     await page.getByRole('button',{name:'Eventi',exact:true}).click();
-    await page.getByText('Classificazione eventi e catalogo',{exact:true}).click();
-    const classifier=page.locator('details').filter({has:page.getByText('Classificazione eventi e catalogo',{exact:true})});
+    await page.getByText('Classifica eventi',{exact:true}).click();
+    const classifier=page.locator('details').filter({has:page.getByText('Classifica eventi',{exact:true})});
     await classifier.getByLabel(/Evento Sintetico 1 ·/).check();
     await classifier.getByLabel('Mercato',{exact:true}).selectOption(String(milano.id));
     await classifier.getByLabel('Dati di presenza',{exact:true}).selectOption('complete');
@@ -46,6 +46,7 @@ const origin = process.env.EVENTLY_URL || 'http://127.0.0.1:8053';
     await page.getByRole('button',{name:'Community Insights',exact:true}).click();
     assert.equal(await page.getByLabel('Mercato analizzato').inputValue(),String(milano.id));
     const intelligence=page.locator('.v23-intelligence');
+    await intelligence.getByRole('button',{name:'Fedeltà & Ritorni',exact:true}).click();
     await intelligence.getByRole('heading',{name:/1 \/ 1/}).waitFor();
     await intelligence.getByRole('button',{name:'Customer Journey',exact:true}).click();
     await intelligence.getByText('Milano → Sicilia',{exact:true}).waitFor();

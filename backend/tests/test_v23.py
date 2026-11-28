@@ -195,3 +195,47 @@ def test_calendar_and_recovery_use_held_verified_occasions(tmp_path):
         h = History(c,date(2025,1,10))
         assert all(i['kind']!='recovery' for i in generate(h,h.cohort(area,start,end),area,start,end,rules,{}))
         assert all(i['kind'] not in ('format_high','format_review') for i in rows)
+
+
+def test_event_editor_updates_geography_atomically_and_keeps_legacy_data(tmp_path, monkeypatch):
+    import importlib
+
+    from fastapi.testclient import TestClient
+
+    module = importlib.import_module('backend.app')
+    path = tmp_path / 'editor.db'
+    monkeypatch.setattr(module, 'DB', str(path))
+    migrate(path)
+    client = TestClient(module.app)
+    milano = client.post('/api/v23/catalog/market', json={'name':'Milano'}).json()['id']
+    sicilia = client.post('/api/v23/catalog/market', json={'name':'Sicilia'}).json()['id']
+    fmt = client.post('/api/v23/catalog/format', json={'name':'Format sintetico'}).json()['id']
+    payload = {'name':'Incontro sintetico','date':'2025-01-01','location':'Locale originale',
+               'participant_value_cents':2000,'registration_complete':True}
+    first = client.post('/api/events',json=payload).json()['id']
+    second = client.post('/api/events',json={**payload,'date':'2025-01-02'}).json()['id']
+    assert len(client.get('/api/v23/cross-area').json()['unclassified_event_ids'])==2
+    for eid, market in [(first,milano),(second,sicilia)]:
+        response=client.put(f'/api/events/{eid}',json={**payload,'date':f'2025-01-0{eid}',
+                            'classification':{'market_id':market,'format_id':fmt,'attendance_coverage':'complete'}})
+        assert response.status_code==200,response.text
+    audit=client.get('/api/v23/classification/history').json()
+    assert len(audit)==2
+    rejected=client.put(f'/api/events/{first}',json={**payload,'location':'Modifica non valida',
+                         'classification':{'market_id':fmt}})
+    assert rejected.status_code==422
+    event=next(row for row in client.get('/api/events').json() if row['id']==first)
+    assert event['location']=='Locale originale' and event['participant_value_cents']==2000
+    assert event['market_id']==milano and event['format_id']==fmt
+    result=client.get('/api/v23/cross-area').json()
+    assert result['count']==result['available_count']==0
+    assert result['unclassified_event_ids']==result['incomplete_event_ids']==[]
+    with module.db(True) as connection:
+        connection.execute("INSERT INTO people(id,name) VALUES(1,'Nome Sintetico')")
+        connection.executemany("INSERT INTO attendance(event_id,person_id,status) VALUES(?,1,'confirmed')",[(first,),(second,)])
+    assert client.get('/api/v23/overview').json()['people']==1
+    assert client.get('/api/v23/cross-area').json()['count']==1
+    filtered=client.get('/api/v23/cross-area?start=2025-02-01').json()
+    assert filtered['count']==0 and filtered['available_count']==1
+    assert client.post(f"/api/v23/classification/{audit[-1]['token']}/undo").status_code==200
+    assert client.get('/api/v23/cross-area').json()['unclassified_event_ids']==[first]

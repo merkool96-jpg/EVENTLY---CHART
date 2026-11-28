@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import {Classification,GeoOverview,IndividualJourney,Intelligence,MarketSelect} from "./Intelligence";
+import {EventClassificationFields,readClassification} from "./EventClassificationFields";
 import { EventsPage } from "./EventsPage";
 import {CommunitySegments,VIPConsole,CRMProfile,EventComparison} from "./CommunityUI";
 import { ParticipantsChart } from "./ParticipantsChart";
@@ -171,12 +172,16 @@ function App() {
     [imports, setImports] = useState<ImportEntry[]>([]);
   const [peoplePreset,setPeoplePreset]=useState<any>(null);
   const [market,setMarket]=useState('');
-  const [analyticsTab,setAnalyticsTab]=useState('loyalty');
-  const catalogResult=useData('/v23/catalog?revision='+panelVersion);
+  const [analyticsTab,setAnalyticsTab]=useState('overview');
+  const [period,setPeriod]=useState({start:'',end:''});
+  const [classifying,setClassifying]=useState(false);
+  const [performanceView,setPerformanceView]=useState('pro');
+  const openClassification=()=>{setClassifying(true);setPage('Eventi')};
+  const catalogResult=useData('/v23/catalog');
   const catalog=catalogResult.data||[];
   const analysisPage=['Dashboard','Partecipanti','Top 50','Segmenti Community','Community Analytics','Performance eventi'].includes(page);
   const marketPath=market?'?market_id='+market:'';
-  const catalogChanged=()=>{setPanelVersion(v=>v+1);void refresh()};
+  const catalogChanged=()=>{catalogResult.reload();setPanelVersion(v=>v+1);void refresh()};
   const openPeople=(ids:number[])=>{setPeoplePreset({person_ids:ids});setPanelVersion(v=>v+1);setPage('Partecipanti')};
   const openAnalysisEvent=(id:number)=>{setProfile(null);setWorkspace(id)};
   const intelligence={market,catalog,events,version:panelVersion,openPeople,openEvent:openAnalysisEvent};
@@ -329,7 +334,7 @@ function App() {
               className={page === label ? "active" : ""}
               onClick={() => {
                 setPeoplePreset(null);
-                setAnalyticsTab('loyalty');
+                if(label==='Eventi')setClassifying(false);
                 setPage(label);
                 setQuery("");
               }}
@@ -418,7 +423,7 @@ function App() {
               </button>
             </div>
           )}
-          {analysisPage&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{page==='Partecipanti'&&peoplePreset?.person_ids&&<small>Elenco della transizione o del gruppo selezionato. Metriche profilo sull’intero storico.</small>}{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
+          {analysisPage&&page!=='Community Analytics'&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{page==='Partecipanti'&&peoplePreset?.person_ids&&<small>Elenco della transizione o del gruppo selezionato. Metriche profilo sull’intero storico.</small>}{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
           {page==='Dashboard'&&<GeoOverview market={market} version={panelVersion} openPeople={openPeople} openInsights={()=>{setAnalyticsTab('insights');setPage('Community Analytics')}}/>}
           {stats && page === "Dashboard" && (
             <>
@@ -548,15 +553,25 @@ function App() {
               )}
             </>
           )}
-          {page==='Eventi'&&<Classification events={events} catalog={catalog} onChange={catalogChanged}/>}
+          {page==='Eventi'&&<Classification events={events} catalog={catalog} onChange={catalogChanged} expanded={classifying} onExpanded={setClassifying}/>}
           {page==='Eventi'&&<EventsPage events={events} catalog={catalog} onOpen={setWorkspace} onEdit={openEvent} onCreate={()=>openEvent()} onImport={id=>{setTarget(String(id));setModal('import')}} onArchive={e=>{void act(()=>api('/v2/events/'+e.id+'/archive',json({archived:!e.archived})),e.archived?'Evento ripristinato':'Evento archiviato')}}/>}
           {(page==='Partecipanti'||page==='Top 50')&&<PeoplePage key={page+":"+String(peoplePreset?panelVersion:"")} market={peoplePreset?.person_ids?'':market} version={panelVersion} ranked={page==='Top 50'} onOpen={showProfile} preset={peoplePreset}/>}
           {page==='Importazioni'&&<ImportHistory/>}
           {page==='Segmenti Community'&&<CommunitySegments market={market} onSegment={openSegment} version={panelVersion}/>}
           {page==='VIP & Rewards'&&<VIPConsole onSegment={openSegment} onOpen={showProfile} version={panelVersion}/>}
-          {page==='Performance eventi'&&<><Intelligence {...intelligence} comparison/>{!market&&<EventComparison version={panelVersion}/>}</>}
-          {page==='Community Analytics'&&<Intelligence {...intelligence} initialTab={analyticsTab}/>}
-          {page==='Community Analytics'&&!market&&<AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={filters=>{setPeoplePreset(filters);setPanelVersion(v=>v+1);setPage('Partecipanti')}}/>}
+          {page==='Performance eventi'&&<>
+            <nav className="analytics-nav" aria-label="Analisi performance eventi">
+              <button aria-pressed={performanceView==='pro'||Boolean(market)} onClick={()=>setPerformanceView('pro')}>Event Comparison Pro</button>
+              {!market&&<button aria-pressed={performanceView==='legacy'} onClick={()=>setPerformanceView('legacy')}>Confronto storico</button>}
+            </nav>
+            {(performanceView==='pro'||market)?<Intelligence {...intelligence} comparison/>:<EventComparison version={panelVersion}/>}
+          </>}
+          {page==='Community Analytics'&&<>
+            {analyticsTab==='legacy'&&<nav className="analytics-nav" aria-label="Analisi storica"><button onClick={()=>setAnalyticsTab('overview')}>Torna a Panoramica Community</button></nav>}
+            {analyticsTab==='legacy'
+              ? <AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={openSegment}/>
+              : <Intelligence {...intelligence} community={{tab:analyticsTab,changeTab:setAnalyticsTab,period,setPeriod,changeMarket:setMarket,openClassification}}/>}
+          </>}
           {page==='Qualità Dati'&&<QualityPage onOpen={showProfile} onEvent={setWorkspace} onChange={()=>{void refresh()}}/>}
           {page==='Impostazioni'&&<SettingsPage/>}
           {page==='Identità'&&<><ReviewPage key={panelVersion} onMerge={(a,b)=>setMergeTarget({a,b})} onOpen={showProfile} onChange={(aggregates=false)=>{void refresh(aggregates?'all':'review')}}/><section className="panel history-panel"><h3>Storico decisioni</h3>{history.slice(0,100).map(h=><div className="history-row" key={h.id}><div><strong>{h.action} · #{h.a}{h.b?' / #'+h.b:''}</strong><small>{h.reason} · {h.created_at} UTC</small></div>{h.action==='merge'&&h.active===1&&<button disabled={busy} onClick={()=>act(()=>api('/identity/links/'+h.link_id+'/undo',{method:'POST'}),'Unione annullata').then(()=>setPanelVersion(v=>v+1))}>Annulla unione</button>}</div>)}</section></>}
@@ -569,7 +584,7 @@ function App() {
       {modal && (
         <div className="overlay">
           <section
-            className={"dialog " + (modal === "import" ? "wide-dialog" : "")}
+            className={"dialog wide-dialog " + (modal === "event" ? "event-editor" : "")}
             role="dialog"
             aria-modal="true"
             aria-label={modal === "event" ? "Evento" : "Importazione"}
@@ -607,6 +622,7 @@ function App() {
                           json(
                             {
                               name: f.get("name"),
+                              classification: readClassification(f,edit),
                               date: f.get("date"),
                               location: f.get("location"),
                           category:f.get("category"),edition:f.get("edition"),registration_complete:f.get("registration_complete")==="on",
@@ -619,7 +635,7 @@ function App() {
                             edit ? "PUT" : "POST",
                           ),
                         );createdId=result.id;return result;},
-                      "Evento salvato. Valori attribuiti ricalcolati.",
+                      "Evento salvato.",
                     );
                     if(ok){if(creatingForImport){setCreatingForImport(false);if(createdId)setTarget(String(createdId));setModal("import")}else setModal(null)}
                   }}
@@ -643,10 +659,11 @@ function App() {
                     />
                   </label>
                   <label>
-                    Luogo
+                    Luogo (testo)
                     <input name="location" defaultValue={edit?.location} />
                   </label>
-                  <label>Categoria<input name="category" defaultValue={edit?.category}/></label><label>Edizione / riferimento<input name="edition" defaultValue={edit?.edition}/></label><label className="checkbox-label"><input type="checkbox" name="registration_complete" defaultChecked={Boolean((edit as any)?.registration_complete)}/> Attesto che l'elenco iscritti di questo evento è completo</label><p className="hint">Eventi simili nella stessa data: {events.filter(e=>e.date===edit?.date&&e.id!==edit?.id).map(e=>e.name).join(', ')||'controlla nome e data prima di creare una nuova edizione'}</p>
+                  <label>Categoria (testo)<input name="category" defaultValue={edit?.category}/></label><label>Edizione / riferimento (testo)<input name="edition" defaultValue={edit?.edition}/></label><EventClassificationFields key={edit?.id??"new"} event={edit} catalog={catalog} onCatalogChanged={catalogResult.reload}/>
+                  <label className="checkbox-label"><input type="checkbox" name="registration_complete" defaultChecked={Boolean((edit as any)?.registration_complete)}/> Elenco iscritti completo</label><small>Riguarda le registrazioni, comprese le persone che non hanno partecipato.</small><p className="hint">Eventi simili nella stessa data: {events.filter(e=>e.date===edit?.date&&e.id!==edit?.id).map(e=>e.name).join(', ')||'controlla nome e data prima di creare una nuova edizione'}</p>
                   <label>
                     Valore per presenza confermata (€)
                     <input

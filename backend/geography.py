@@ -97,9 +97,9 @@ def save_entry(c, kind, entry, entry_id=None):
     return {'id':entry_id,'token':token}
 
 
-def preview(c, body):
+def preview(c, body, allow_unchanged=False):
     patch = body.assignment.model_dump(mode='json',exclude_unset=True)
-    if not patch:
+    if not patch and not allow_unchanged:
         raise HTTPException(422, 'Modifica almeno un campo')
     kinds = {row['id']:row['kind'] for row in catalog(c)}
     for kind in KINDS:
@@ -118,6 +118,8 @@ def preview(c, body):
             after['revision'] += 1
             changes.append({'name':events[eid],'before':before,'after':after})
     if not changes:
+        if allow_unchanged:
+            return None
         raise HTTPException(422, 'Nessuna modifica da applicare')
     token = secrets.token_urlsafe(24)
     c.execute("INSERT INTO geo_changes(token,changes,state) VALUES(?,?,'preview')", (token,json.dumps(changes)))

@@ -34,7 +34,7 @@ export function MarketSelect({catalog,market,change}:{catalog:CatalogEntry[];mar
     </select>
   </label>;
 }
-export function Classification({events,catalog,onChange,initial}:{events:EventRef[];catalog:CatalogEntry[];onChange:()=>void;initial?:EventRef}) {
+export function Classification({events,catalog,onChange,initial,expanded,onExpanded}:{events:EventRef[];catalog:CatalogEntry[];onChange:()=>void;initial?:EventRef;expanded?:boolean;onExpanded?:(value:boolean)=>void}) {
   const [selected,select]=useState<number[]>(initial?[initial.id]:[]);
   const [patch,setPatch]=useState<Record<string,string>>({});
   const [kind,setKind]=useState('market'),[entry,setEntry]=useState(''),[name,setName]=useState('');
@@ -50,7 +50,11 @@ export function Classification({events,catalog,onChange,initial}:{events:EventRe
   const fields=[...Object.entries(kinds).map(([kind,title])=>[kind+'_id',title]),['occurrence','Svolgimento'],['attendance_coverage','Dati di presenza'],['start_time','Ora']];
   const format=(key:string,value:any)=>key.endsWith('_id') ? label(catalog,value) :
     (key==='occurrence'?occurrence[value]:key==='attendance_coverage'?coverage[value]:value)||'Da verificare';
-  return <details className="panel"><summary>{initial?'Classificazione evento':'Classificazione eventi e catalogo'}</summary>
+  const classified=events.filter(event=>event.market_id!=null).length;
+  return <section aria-label={initial?'Classificazione del singolo evento':'Classificazione per mercato'}>
+    {!initial&&<p className="hint">{classified} classificati per mercato · {events.length-classified} da classificare</p>}
+    <details className="panel" open={expanded} onToggle={event=>onExpanded?.(event.currentTarget.open)}>
+    <summary>{initial?'Classificazione evento':'Classifica eventi'}</summary>
     {initial&&<p>{label(catalog,initial.market_id)} · {dateIt(initial.date)}</p>}
     {error&&<p className="alert error" role="alert">{error}</p>}{message&&<p className="alert success" role="status">{message}</p>}
     {!initial&&<fieldset><legend>Eventi da aggiornare ({selected.length})</legend><div className="v23-scroll">
@@ -89,7 +93,7 @@ export function Classification({events,catalog,onChange,initial}:{events:EventRe
       {(row.state==='applied'||row.state==='catalog')&&<button disabled={busy} onClick={()=>run(async()=>{await api('/v23/classification/'+row.token+'/undo','POST');refresh('Classificazione annullata');})}>Annulla modifica</button>}
       {(row.state==='undone'||row.state==='catalog_undone')&&<span>Annullata</span>}
     </div>)}</details>
-  </details>;
+  </details></section>;
 }
 
 type Context = {market:string; version:number; catalog:CatalogEntry[]; events:EventRef[]; openPeople:OpenPeople; openEvent:(id:number)=>void};
@@ -116,9 +120,19 @@ export function IndividualJourney({id,catalog,version,openEvent}:{id:number;cata
   </>}</section>;
 }
 
-export function Intelligence({market,version,events,catalog,openPeople,openEvent,comparison=false,initialTab='loyalty'}:Context&{comparison?:boolean;initialTab?:string}) {
-  const [tab,setTab]=useState(comparison?'compare':initialTab);
-  const [start,setStart]=useState(''),[end,setEnd]=useState(''),[window,setWindow]=useState('3'),[scope,setScope]=useState('global');
+type Period = {start:string;end:string};
+type CommunityNavigation = {
+  tab:string; changeTab:(tab:string)=>void; period:Period;
+  setPeriod:(period:Period)=>void; changeMarket:(market:string)=>void; openClassification:()=>void;
+};
+const sections = {overview:'Panoramica Community','cross-area':'Geografia & Cross-Area',journey:'Customer Journey',loyalty:'Fedeltà & Ritorni',insights:'Strategic Insights'};
+
+export function Intelligence({market,version,events,catalog,openPeople,openEvent,comparison=false,community}:Context&{comparison?:boolean;community?:CommunityNavigation}) {
+  const tab=community?.tab??'compare';
+  const [localPeriod,setLocalPeriod]=useState({start:'',end:''});
+  const {start,end}=community?.period??localPeriod;
+  const changePeriod=community?.setPeriod??setLocalPeriod;
+  const [window,setWindow]=useState('3'),[scope,setScope]=useState('global');
   const [format,setFormat]=useState(''),[initial,setInitial]=useState(''),[economic,setEconomic]=useState(''),[min,setMin]=useState(''),[max,setMax]=useState('');
   const [dimension,setDimension]=useState('event'),[a,setA]=useState(''),[b,setB]=useState('');
   const [crossPage,setCrossPage]=useState(1),[actionError,setActionError]=useState('');
@@ -126,7 +140,7 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
   const base={market_id:market,start,end,revision:version};
   const queries:Record<string,Record<string,string|number>>={
     loyalty:{...base,window,scope},journey:{...base,format_id:format,initial,pricing:economic,min_visits:min,max_visits:max},
-    insights:base,compare:{...base,dimension,a,b,scope},'cross-area':{...base,page:crossPage}
+    overview:base,insights:base,compare:{...base,dimension,a,b,scope},'cross-area':{...base,page:crossPage}
   };
   const r=useData(tab==='compare'&&(!a||!b)?null:'/v23/'+tab+'?'+params(queries[tab]));
   const d=r.loading||r.error?null:r.data;
@@ -139,14 +153,18 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
   const returnLabel=(row:any)=>row.base?row.returned+' / '+row.base+' · '+percent(row.rate):'Nessuna base completa';
   const coverageLabel=(row:any)=>Object.entries(row.status_counts).map(([key,n])=>status[key]+': '+n).join(' · ');
   async function update(path:string,body?:unknown) {try {setActionError('');await api(path,'PUT',body);r.reload();rules.reload();}catch(e){setActionError(String(e));}}
-  function reset(){setStart('');setEnd('');setFormat('');setInitial('');setEconomic('');setMin('');setMax('');setA('');setB('');setDimension('event');setScope('global');setWindow('3');setCrossPage(1);setShowIgnored(false);setInspect('');}
-  return <section className="panel v23-intelligence">
-    <h2>{comparison?'Event Comparison Pro':'Geografia e percorsi della community'}</h2>
-    {!comparison&&<div className="toolbar" aria-label="Analisi disponibili">{Object.entries({loyalty:'Loyalty',journey:'Customer Journey','cross-area':'Cross-Area',insights:'Strategic Insights'}).map(([key,title])=><button key={key} aria-pressed={tab===key} className={tab===key?'primary':''} onClick={()=>{setTab(key);setCrossPage(1);setInspect('');}}>{title}</button>)}</div>}
+  function reset(){changePeriod({start:'',end:''});community?.changeMarket('');setFormat('');setInitial('');setEconomic('');setMin('');setMax('');setA('');setB('');setDimension('event');setScope('global');setWindow('3');setCrossPage(1);setShowIgnored(false);setInspect('');}
+  return <div className="v23-intelligence">
+    {community&&<nav className="analytics-nav" aria-label="Sottosezioni Community Insights">
+      {Object.entries(sections).map(([key,title])=><button key={key} aria-current={tab===key?'page':undefined} onClick={()=>{community.changeTab(key);setCrossPage(1);setInspect('');}}>{title}</button>)}
+    </nav>}
+    <section className="panel analytics-filters" aria-label="Filtri analisi">
     <div className="mapping-grid">
-      {<><label>Dal<input type="date" value={start} onChange={e=>{setStart(e.target.value);setCrossPage(1);}}/></label><label>Al<input type="date" value={end} onChange={e=>{setEnd(e.target.value);setCrossPage(1);}}/></label></>}
+      {community&&<MarketSelect catalog={catalog} market={market} change={value=>{community.changeMarket(value);setCrossPage(1);}}/>}
+      <label>Periodo dal<input aria-label="Periodo dal" type="date" value={start} onChange={e=>{changePeriod({start:e.target.value,end});setCrossPage(1);}}/></label>
+      <label>Periodo al<input aria-label="Periodo al" type="date" value={end} onChange={e=>{changePeriod({start,end:e.target.value});setCrossPage(1);}}/></label>
       {(tab==='loyalty'||tab==='compare')&&<label>Ambito del ritorno<select value={scope} onChange={e=>setScope(e.target.value)}><option value="global">Globale</option><option value="local">Stesso mercato</option></select></label>}
-      {tab==='loyalty'&&<label>Ritorno entro<select value={window} onChange={e=>setWindow(e.target.value)}>{[30,60,90,180,3,5].map(n=><option value={n} key={n}>{n} {n<10?'occasioni':'giorni'}</option>)}</select></label>}
+      {tab==='loyalty'&&<label>Finestra di osservazione<select aria-label="Finestra di osservazione" value={window} onChange={e=>setWindow(e.target.value)}>{[30,60,90,180,3,5].map(n=><option value={n} key={n}>{n} {n<10?'occasioni':'giorni'}</option>)}</select></label>}
       {tab==='journey'&&<>
         <label>Format iniziale<select value={format} onChange={e=>setFormat(e.target.value)}><option value="">Tutti</option>{catalog.filter(c=>c.kind==='format').map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
         <label>Evento iniziale<select value={initial} onChange={e=>setInitial(e.target.value)}><option value="">Tutti</option>{events.map(e=><option key={e.id} value={e.id}>{e.name}</option>)}</select></label>
@@ -160,7 +178,16 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
       </>}
     </div>
     <div className="toolbar"><button onClick={reset}>Ripristina filtri</button><a href={'/api/v23/report?'+params(base)}>Scarica report geografico XLSX</a></div>
+    {(tab==='loyalty'||tab==='journey')&&<small>Il periodo seleziona gli eventi iniziali della coorte. L’osservazione dei ritorni può continuare oltre la fine del periodo.</small>}
+    </section>
+    <section className="panel analytics-view" aria-label={comparison?'Event Comparison Pro':sections[tab as keyof typeof sections]}>
+    <h2>{comparison?'Event Comparison Pro':sections[tab as keyof typeof sections]}</h2>
     <Load result={r}/>{actionError&&<p className="alert error" role="alert">{actionError}</p>}
+    {tab==='overview'&&d&&<>
+      <div className="metrics">{Object.entries({people:'Persone con presenza confermata',attendance:'Presenze confermate',events:'Eventi',new_global:'Nuovi per EVENTLY',new_market:'Nuovi nel mercato',unclassified_events:'Eventi da classificare'}).map(([key,title])=><div key={key} className="metric"><small>{title}</small><h3>{d[key]}</h3></div>)}</div>
+      <PeopleLink ids={d.cross_ids} open={openPeople} text="Partecipanti Cross-Area"/>
+      {!market&&<button onClick={()=>community?.changeTab('legacy')}>Apri analisi storica V2.2</button>}
+    </>}
     {tab==='compare'&&(!a||!b)&&<p>Scegli due gruppi da confrontare.</p>}
     {tab==='loyalty'&&d&&<><p>La percentuale usa le partecipazioni iniziali con finestra completa. Le occasioni successive possono cadere fuori dal periodo selezionato.</p>
       <h3>{returnLabel(d)}</h3><p>{coverageLabel(d)}</p>
@@ -178,8 +205,17 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
       {!d.transitions.length&&<p>Nessuna transizione ordinabile nel filtro.</p>}
       <div className="v23-scroll">{d.transitions.map((t:any)=><div className="history-row" key={JSON.stringify([t.dimension,t.from,t.to])}><span>{transitionLabel(t.dimension,t.from)} → {transitionLabel(t.dimension,t.to)}</span><PeopleLink ids={t.person_ids} open={openPeople}/></div>)}</div>
     </>}
-    {tab==='cross-area'&&d&&<><p>Presenze confermate in almeno due mercati. {d.count} persone.</p><PeopleLink ids={d.person_ids} open={openPeople}/>
-      <div className="pagination"><button disabled={crossPage===1} onClick={()=>setCrossPage(crossPage-1)}>Precedente</button><span>Pagina {crossPage}</span><button disabled={crossPage*50>=d.count} onClick={()=>setCrossPage(crossPage+1)}>Successiva</button></div>
+    {tab==='cross-area'&&d&&<>
+      <p>Il gruppo include chi ha presenze confermate in almeno due mercati nello storico. Il filtro seleziona le persone con almeno un evento nel contesto scelto.</p>
+      {d.unclassified_event_ids.length>0&&<div className="alert"><strong>{d.unclassified_event_ids.length} eventi storici ancora da classificare</strong><p>Questi eventi possono nascondere passaggi fra mercati.</p><button className="primary" onClick={community?.openClassification}>Classifica eventi</button></div>}
+      {d.incomplete_event_ids.length>0&&<div className="alert"><strong>Dati di presenza insufficienti per {d.incomplete_event_ids.length} eventi storici.</strong><p>Verifica Completezza dati presenze nell’editor degli eventi.</p></div>}
+      {d.count>0?<PeopleLink ids={d.person_ids} open={openPeople}/>
+        : <p>{d.available_count>0?'I filtri attivi escludono le persone Cross-Area già rilevate.'
+          : d.unclassified_event_ids.length||d.incomplete_event_ids.length?'Nessuna persona Cross-Area rilevata con i dati disponibili.'
+          : !d.historical_events?'Nessun evento storico disponibile.'
+          : !d.events_in_filter?'Nessun evento corrisponde ai filtri attivi.'
+          : 'Nessuna persona ha presenze confermate in più mercati.'}</p>}
+      {d.count>50&&<div className="pagination"><button disabled={crossPage===1} onClick={()=>setCrossPage(crossPage-1)}>Precedente</button><span>Pagina {crossPage}</span><button disabled={crossPage*50>=d.count} onClick={()=>setCrossPage(crossPage+1)}>Successiva</button></div>}
       {d.rows.map((row:any)=><div className="history-row" key={row.id}><span><strong>{row.name}</strong>{row.markets.map((m:any)=><small key={m.market_id}>{label(catalog,m.market_id)} · {m.visits} presenze · {dateIt(m.first)} – {dateIt(m.last)}</small>)}<small>{row.paths.map(([a,b]:number[])=>label(catalog,a)+' → '+label(catalog,b)).join(' · ')}</small></span><PeopleLink ids={[row.id]} open={openPeople}/></div>)}
     </>}
     {tab==='compare'&&d&&<><p>Nuovi e ricorrenti sono persone uniche per metrica. La stessa persona può essere nuova in un evento e ricorrente in un altro dello stesso gruppo.</p><p>{d.common} persone in comune · {d.common}/{d.a.people} di A ({percent(d.a_share)}) · {d.common}/{d.b.people} di B ({percent(d.b_share)}) · {d.common}/{d.union} nell’unione ({percent(d.union_share)})</p>
@@ -199,13 +235,16 @@ export function Intelligence({market,version,events,catalog,openPeople,openEvent
     </form></details>}
     <label><input type="checkbox" checked={showIgnored} onChange={e=>setShowIgnored(e.target.checked)}/> Mostra ignorati</label>
     {d&&!d.some((row:any)=>showIgnored||row.preference!=='ignored')&&<p>Nessun insight visibile per questi filtri.</p>}
-    {d?.filter((row:any)=>showIgnored||row.preference!=='ignored').map((row:any)=><article className="profile-preview" key={row.id}>
-      <h3>{row.title}</h3><p>{row.rule}</p><p>{row.people} persone · {row.events} eventi · {row.market_id?label(catalog,row.market_id):'Totale'} · {row.quality==='insufficient'?'Dati da verificare':'Evidenza osservata'}</p>
+    {Object.entries({opportunity:'Opportunità',risk:'Criticità',quality:'Qualità dei dati'}).map(([group,title])=>{
+      const rows=(d??[]).filter((row:any)=>(showIgnored||row.preference!=='ignored')&&
+        (['cross','growth','format_high'].includes(row.kind)?'opportunity':['recovery','format_review'].includes(row.kind)?'risk':'quality')===group);
+      return rows.length>0&&<section key={group} className="insight-group"><h3>{title}</h3>{rows.map((row:any)=><article className="profile-preview" key={row.id}>
+      <h4>{row.title}</h4><p>{row.rule}</p><p>{row.people} persone · {row.events} eventi · {row.market_id?label(catalog,row.market_id):'Totale'} · {row.quality==='insufficient'?'Dati da verificare':'Evidenza osservata'}</p>
       <div className="toolbar"><button aria-expanded={inspect===row.id} onClick={()=>setInspect(inspect===row.id?'':row.id)}>Mostra i dati</button><PeopleLink ids={row.person_ids} open={openPeople}/>
         <label>Preferenza<select value={row.preference} onChange={e=>update('/v23/insights/'+row.id+'?status='+e.target.value)}><Choices choices={{new:'Nuovo',read:'Letto',ignored:'Ignorato',review:'Da riesaminare'}}/></select></label>
       </div>
       {inspect===row.id&&<><p>Generato il {dateIt(row.generated_on)} · {dateIt(row.period[0])} – {dateIt(row.period[1])}</p>{row.threshold!==null&&<p>Soglia · {typeof row.threshold==='object'?Object.entries(row.threshold).map(([key,val])=>key+' '+val).join(' · '):row.threshold}</p>}
         {Object.entries(row.details).map(([key,val])=><p key={key}>{key} · {String(val)}</p>)}<div className="toolbar">{row.event_ids.map(eventButton)}</div></>}
-    </article>)}</>}
-  </section>;
+    </article>)}</section>})}</>}
+  </section></div>;
 }

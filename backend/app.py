@@ -15,13 +15,14 @@ from fastapi.responses import Response,JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator,ValidationError
 from .migrations import migrate, backup_database
+from . import geography
 from .identity import groups, merge, keep_separate, split_member, candidates
 from .importing import read_sheet, records_from, apply_import, snapshot
 from .reporting import people_report, events_report, public_person, matches_filter
 from .profiles import canonical_profiles,save_profile,recommend
 from .exporting import export_file
 
-app = FastAPI(title='EVENTLY', version='2.3.0')
+app = FastAPI(title='EVENTLY', version='2.3.1')
 @app.exception_handler(sqlite3.Error)
 async def storage_error(request,error):
     return JSONResponse(status_code=500,content={'detail':'Operazione non completata. I dati sono stati conservati: riprova o controlla il backup.'})
@@ -53,7 +54,16 @@ def init():
 init()
 
 
+def save_classification(c, eid, assignment):
+    if assignment is not None:
+        batch = geography.Batch(event_ids=[eid], assignment=assignment)
+        draft = geography.preview(c,batch,allow_unchanged=True)
+        if draft:
+            geography.apply(c,draft['token'])
+
+
 class Event(BaseModel):
+    classification: geography.Assignment | None = None
     name: str = Field(min_length=1,max_length=200)
     date: date
     location: str = Field(default='',max_length=200)
@@ -105,7 +115,7 @@ def active_event(c,eid):
 def health():
     with db() as c:
         version=c.execute('PRAGMA user_version').fetchone()[0]
-    return {'status':'ok','schema_version':version,'version':'2.3.0'}
+    return {'status':'ok','schema_version':version,'version':app.version}
 
 
 @app.post('/api/backup')
@@ -126,6 +136,7 @@ def create_event(e:Event):
         eid=c.execute('INSERT INTO events(name,date,location,cost,participant_value_cents) VALUES(?,?,?,?,?)',(e.name,str(e.date),e.location,e.cost,e.participant_value_cents)).lastrowid
         c.execute('UPDATE events SET category=?,edition=?,registration_complete=? WHERE id=?',(e.category,e.edition,int(e.registration_complete),eid))
         c.execute('UPDATE events SET cost_defined=? WHERE id=?',(int(e.cost_defined if e.cost_defined is not None else 'cost' in e.model_fields_set),eid))
+        save_classification(c,eid,e.classification)
     return {'id':eid}
 
 
@@ -140,6 +151,7 @@ def update_event(event_id:int,e:Event):
                 value=getattr(e,key);values[key]=str(value) if key=='date' else int(value) if key=='registration_complete' else value
         if 'cost' in e.model_fields_set or e.cost_defined is not None:values['cost_defined']=int(e.cost_defined if e.cost_defined is not None else True)
         if values:c.execute('UPDATE events SET '+','.join(key+'=?' for key in values)+' WHERE id=?',(*values.values(),event_id))
+        save_classification(c,event_id,e.classification)
         from .crm import log,dumps
         log(c,'event_metadata',None,None,reason=dumps({'event_id':event_id,'before':before,'changes':values}))
     return {'ok':True}

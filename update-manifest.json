@@ -1,8 +1,8 @@
 {
-  "release": "evently-v2.3.0",
+  "release": "evently-v2.3.1",
   "files": {
     ".github/workflows/ci.yml": {
-      "sha256": "37c7a1db68e0e395ff6aac94d3af2c90e2398828b1f525084664f54220b03ac3",
+      "sha256": "f55b1196615f87b8ec489067c949e534b9e3ff5b4453deca96e352e427283cdb",
       "executable": false
     },
     ".gitignore": {
@@ -18,11 +18,11 @@
       "executable": true
     },
     "LEGGIMI-MAC.html": {
-      "sha256": "33c601d0ce4d2a4d06a1743bb1de23b43acc6bb3858417c5a62ed721df620481",
+      "sha256": "5217c7449c4a7b37b5d6c4d24e32e9ea26f4f2b29882f491f559c09ce40532c7",
       "executable": false
     },
     "README.md": {
-      "sha256": "74ebf4fb2af16fdb0b69620c97bb594a9a8a39352dc363d65e4dff7b75b7ff6a",
+      "sha256": "1e949401d0ee8705008ccc13c6d86d18b98f19d4a0ad737df2bcedafbb233749",
       "executable": false
     },
     "TROVA_EVENTLY.command": {
@@ -30,7 +30,7 @@
       "executable": true
     },
     "backend/app.py": {
-      "sha256": "07963e57f65e91979e42df671e6b48808470960fee81a6853a063ddfc45b2115",
+      "sha256": "1556f97a9bc448e33ee5e850de0257e446031950e5de9f94a04c4446f5a636a2",
       "executable": false
     },
     "backend/backup.py": {
@@ -58,7 +58,7 @@
       "executable": false
     },
     "backend/geography.py": {
-      "sha256": "df0cbf05e4cf64c5c3ba3b2717f602f836d13cee7a26cde3c829b01c44dcb008",
+      "sha256": "1869c5ffd2b6669029c3c88cb1797fe812fa8d31762ed101cf50749e0368453c",
       "executable": false
     },
     "backend/identity.py": {
@@ -174,7 +174,7 @@
       "executable": false
     },
     "backend/tests/test_v23.py": {
-      "sha256": "ef6c626ba55227c4a2ceb347828e7a1d712cb3e9a46b9762e9bfcc2f37d74fc3",
+      "sha256": "03c24ebda0e3cc386445b7b685d715ef2060d5a26f33bcec70b69c93ba6b5bb4",
       "executable": false
     },
     "backend/tests/test_v2_contract.py": {
@@ -186,7 +186,7 @@
       "executable": false
     },
     "backend/v23api.py": {
-      "sha256": "341a6fb207f9d8acb1496b7a6f683017730e7aff7e1e409e444d26a2c8861665",
+      "sha256": "9e1a782e2130687b2da2beae7ee56ec9979d5eb748c36e12d5bcc610767ac946",
       "executable": false
     },
     "backend/v2api.py": {
@@ -203,6 +203,10 @@
     },
     "docs/AUDIT_V221.md": {
       "sha256": "0d5bc776d685cdfe7c77e479e059bffdbc4026b0f3104e9c4f2b51b0ccdeadc5",
+      "executable": false
+    },
+    "docs/AUDIT_V231.md": {
+      "sha256": "4c3879db8734d66ed839f010286295d08f52f0b846d9eae75b6d58cbd9449438",
       "executable": false
     },
     "docs/BENCHMARK_V12_COMPARISON.json": {
@@ -265,6 +269,10 @@
       "sha256": "fa4960016cfa2eb926959f313a05b04780828fb57f5ba66dffb492d209c8076f",
       "executable": false
     },
+    "docs/RELEASE_V231.md": {
+      "sha256": "66740d39fb44724e8ed240e670cb63a2acf9f7cd7e78f3e57857626d701b1c43",
+      "executable": false
+    },
     "docs/UX_FLOWS_V2.md": {
       "sha256": "f21fd7ab12feb3b6934f3848219c46c7e7cc0dbc0b86adb18295cb33875d3f4b",
       "executable": false
@@ -313,6 +321,26 @@
       "sha256": "6905f937ab4d4bcba2a043f400ead354e086babab3bef2419d2d71a81ae6651d",
       "executable": false
     },
+    "docs/screenshots/v231/dopo-community.png": {
+      "sha256": "d767db80e7f245a0178e83b12876dfd7ffed17de48b87ce67eb65793ba844418",
+      "executable": false
+    },
+    "docs/screenshots/v231/dopo-confronto.png": {
+      "sha256": "b5008f62bc79dfb85d4d90d043233befe1186b4efadc3a0658a72087e123dd04",
+      "executable": false
+    },
+    "docs/screenshots/v231/dopo-editor.png": {
+      "sha256": "4ace5558d6cd853d827b4138e8203410bff876e654fafd4617e11e1192141de9",
+      "executable": false
+    },
+    "docs/screenshots/v231/prima-community.png": {
+      "sha256": "07b7eaba7008e8291ca3a6afb070e335a13384d73eb0a9305a7b098db7b96fe7",
+      "executable": false
+    },
+    "docs/screenshots/v231/prima-editor.png": {
+      "sha256": "8d286b88ca00419d9af27cf441e918b9f865881b4c7e06e314e4c4068158d2e4",
+      "executable": false
+    },
     "examples/partecipanti.csv": {
       "sha256": "f75c8661898fc40c9199696b9209d5fc33b14445bb29a9e90c0a31a6487d4fbf",
       "executable": false
@@ -342,11 +370,11 @@
       "executable": false
     },
     "frontend/e2e/v2.cjs": {
-      "sha256": "de7dc55da675e20f0fd3051989564b9404af3d0d22cef4e2e05a456447f682f8",
+      "sha256": "44b70a9a38508261fe5c50300bd805ede79bbf398252c114655fd4808ca98a12",
       "executable": false
     },
     "frontend/e2e/v21.cjs": {
-      "sha256": "8122683dee6dfcdd29efdf48069364f4bef11492352b2dd5b31eabdac06fe181",
+      "sha256": "0cc41828b1713de64f23ac0f838aa513b9e2d43bcf2bdcc56bb8427e6f89b2eb",
       "executable": false
     },
     "frontend/e2e/v22-large.cjs": {
@@ -354,11 +382,15 @@
       "executable": false
     },
     "frontend/e2e/v22.cjs": {
-      "sha256": "9e4eab7ca3b341a9afb0117de569f0a0728840d34aeee335c4ffae63acdf638e",
+      "sha256": "d7800d9d201db71226f0a2c507e83a63997d9192f51cada229f9204c35407c6f",
       "executable": false
     },
     "frontend/e2e/v23.cjs": {
-      "sha256": "43b7ec92c421b22ff193927502d27c0ac6d91e1c01b90003fab4642616a0db55",
+      "sha256": "ebffbf1a500735376dac6ea62df5e35106a94d47f8c62cbdf45f955983785284",
+      "executable": false
+    },
+    "frontend/e2e/v231.cjs": {
+      "sha256": "84d73c4c0d0bc642b7b37cbc29136b4011fe7235c1e5ddabe82e270426f6c7c5",
       "executable": false
     },
     "frontend/index.html": {
@@ -381,8 +413,16 @@
       "sha256": "aa1e1e64cffcc19d6efd2fbdf4f67d32b806df4a9ba10fbba0f017389e0e1d34",
       "executable": false
     },
+    "frontend/release-ui.zip": {
+      "sha256": "67fd88360558ee7dcb1e4cac8cdcc81dbae2024c47bf2a256a6ef69f56248ec4",
+      "executable": false
+    },
     "frontend/src/CommunityUI.tsx": {
       "sha256": "a7defc6bc2aae78d36f998a83edc43339459f026c32d13bc552310c12273fb7a",
+      "executable": false
+    },
+    "frontend/src/EventClassificationFields.tsx": {
+      "sha256": "cebbb8198108b3153f655a6a5bc822fe0c76538977592aa47cbf3874491179e6",
       "executable": false
     },
     "frontend/src/EventsPage.tsx": {
@@ -394,7 +434,7 @@
       "executable": false
     },
     "frontend/src/Intelligence.tsx": {
-      "sha256": "ce690693d41274584906620ec99b20fae766fba0999aa7329b79903e042a3852",
+      "sha256": "faa80fe9ffc94e84707a451b8b52dee40a960b9e691238bb06d0348b95739d51",
       "executable": false
     },
     "frontend/src/ParticipantsChart.tsx": {
@@ -406,11 +446,11 @@
       "executable": false
     },
     "frontend/src/V2Panels.tsx": {
-      "sha256": "13e9f3e37b483fbb936a5cd4d5892870c05e955df977e101b9b4c10c2e1caa54",
+      "sha256": "70f11cedea57c52f8c219129593c04016bbf6a2fa72a731345cfebabab09df38",
       "executable": false
     },
     "frontend/src/main.tsx": {
-      "sha256": "d37c5a42f141b8a982c398156f952ca4c491f7175d8f4d053f9a0321803c312b",
+      "sha256": "cf63c8daeea9ddc144c346178c938d0438cadb3efa8237c872ff15949ac833fa",
       "executable": false
     },
     "frontend/src/peopleSorting.ts": {
@@ -418,7 +458,7 @@
       "executable": false
     },
     "frontend/src/style.css": {
-      "sha256": "e885eea038cb670535ec4ba6d3ef1096738b2c8233d6239c2b3b6d587d9d0ede",
+      "sha256": "d704c1862240e1762d3ed7e37942ff2750af78b0ae262b10fd8b3b72aebc3207",
       "executable": false
     },
     "frontend/tailwind.config.js": {
@@ -445,8 +485,12 @@
       "sha256": "1d698f73a6f11b5b9d9c017137035c741f8d52bf7f51336355ced4454990ef64",
       "executable": false
     },
+    "scripts/build_release_ui.py": {
+      "sha256": "01dd63f00b14062c5407814b273d87d99a16aff7c27ce1f7d2e34c9e3dde0b92",
+      "executable": false
+    },
     "scripts/build_update_manifest.py": {
-      "sha256": "3aa973c00e0be03220961cf4b4f013ce3431acb688205345a0d738795ba10360",
+      "sha256": "596200ec7a071c0694fd573fcbbf8577b34a01affafb23f132874c9e44541d5a",
       "executable": false
     },
     "scripts/find_installation.py": {
@@ -458,7 +502,7 @@
       "executable": true
     },
     "scripts/launch.py": {
-      "sha256": "fafbdefb9436fea9a0b4e5505aacbea9175c15b5ad3c927bd24093793479896a",
+      "sha256": "70a6524fb7c2b993521736859015762c79c0791a14080cd4a1439a1b346d56df",
       "executable": false
     },
     "scripts/start.sh": {
@@ -470,7 +514,7 @@
       "executable": false
     },
     "scripts/verify_v2_update.py": {
-      "sha256": "c1121c17b8e8a0e2dd1584df994d40b75f304893a5076fbafa572700487544d3",
+      "sha256": "71f746bad52cecb22431828ec7df765bb9685056f47e76ba6dd8d87d4e03e52d",
       "executable": false
     }
   }

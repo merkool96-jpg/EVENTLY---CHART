@@ -10,7 +10,7 @@ from . import geography
 from .community import settings
 from .exporting import safe_text
 from .crm import states
-from .intelligence import History, price
+from .intelligence import History, coverage, price
 from .strategic_insights import Rules, generate
 
 
@@ -83,11 +83,18 @@ def register(app, db):
         check_period(start,end)
         with db() as c:
             h = History(c)
-            cohort = set().union(*(h.audiences[eid] for eid in h.cohort(market_id,start,end)))
+            scoped = h.cohort(market_id,start,end)
+            cohort = set().union(*(h.audiences[eid] for eid in scoped))
             pids = [pid for pid in h.cross_area(market_id) if pid in cohort]
             rows = [{'id':pid,'name':h.people[pid]['name'],'markets':h.geographic_profile(pid),
                      'paths':h.path_pairs(h.visits[pid],'market_id')} for pid in pids[(page-1)*50:page*50]]
-            return {'count':len(pids),'rows':rows,'person_ids':sorted(pids)}
+            unclassified = [eid for eid,event in h.events.items() if event.get('market_id') is None]
+            incomplete = [eid for eid,event in h.events.items() if not coverage(event)]
+            return {'count':len(pids),'rows':rows,'person_ids':sorted(pids),
+                    'available_count':len(h.cross_area()),
+                    'unclassified_event_ids':sorted(unclassified),
+                    'incomplete_event_ids':sorted(incomplete),
+                    'events_in_filter':len(scoped),'historical_events':len(h.events)}
 
     @app.get('/api/v23/journey/{pid}')
     def individual(pid:int):

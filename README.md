@@ -1,4 +1,4 @@
-# EVENTLY V2.3
+# EVENTLY V2.3.1
 
 EVENTLY organizza eventi, partecipanti, presenze e relazioni della community sul tuo computer. React/Vite/TypeScript/Tailwind, FastAPI, SQLite e importazione XLSX/XLS/CSV locali. Nessun servizio a pagamento, account o API AI necessario. Internet serve per installare le dipendenze gratuite al primo avvio o quando cambiano; l'uso successivo è locale.
 
@@ -9,16 +9,16 @@ V2.2.1 stabilizza la riassegnazione CRM (solo identità originali coinvolte, aud
 ## Aggiornamento semplice sul Mac
 
 1. Chiudi EVENTLY premendo **Ctrl+C nella finestra Terminale che lo ha avviato**.
-2. Decomprimi il pacchetto unico `EVENTLY-V2.3-Mac.zip`.
+2. Scarica ed estrai il [pacchetto unico V2.3.1](https://github.com/merkool96-jpg/EVENTLY---CHART/archive/refs/tags/v2.3.1.zip).
 3. Nella cartella **appena scaricata**, fai doppio clic su **AGGIORNA_EVENTLY.command**.
 4. Nella finestra di scelta, seleziona la **vecchia cartella EVENTLY che usi già**, quella che contiene i dati. Attendi «Aggiornamento completato».
 5. Dalla **vecchia cartella**, riapri **AVVIA_EVENTLY.command**. Lascia aperto il Terminale; si apre il browser su **http://127.0.0.1:8765**.
 
-Non spostare il database e non sostituire manualmente la vecchia cartella. Il comando conserva database e file locali, verifica il pacchetto e salva codice e database precedenti. Prima della migrazione allo schema 6 viene creato un ulteriore backup SQLite verificato. Se macOS blocca il comando, usa clic destro → Apri; le restrizioni possono variare con la versione di macOS. Finder e Gatekeeper non sono riproducibili in questo ambiente Linux.
+Non spostare il database e non sostituire manualmente la vecchia cartella. Il comando conserva database e file locali, verifica il pacchetto e salva codice e database precedenti. Da V2.3 lo schema SQLite resta alla versione 6. Se parti da uno schema precedente, prima della migrazione viene creato un ulteriore backup SQLite verificato. Se macOS blocca il comando, usa clic destro → Apri; le restrizioni possono variare con la versione di macOS. Finder e Gatekeeper non sono riproducibili in questo ambiente Linux.
 
-Prerequisiti: Python 3.12+ e Node.js LTS22+ con npm. Per una nuova installazione, apri direttamente AVVIA_EVENTLY.command. Non avviare due copie contemporaneamente.
+Il pacchetto include la dashboard compilata. Serve Python 3.12+. Node.js LTS 22+ con npm serve se vuoi ricompilare il frontend dai sorgenti. Per una nuova installazione, apri direttamente AVVIA_EVENTLY.command. Non avviare due copie contemporaneamente.
 
-In **Overview** c'è un solo grafico con due pulsanti: **Valore attribuito** mostra il valore attribuito, **Presenze** mostra i presenti confermati per evento. Non aggiunge una seconda scheda. Versione riconoscibile in Impostazioni: **V2.3 · locale e gratuito**.
+In **Overview** c'è un solo grafico con due pulsanti: **Valore attribuito** mostra il valore attribuito, **Presenze** mostra i presenti confermati per evento. Non aggiunge una seconda scheda. Versione riconoscibile in Impostazioni: **V2.3.1 · locale e gratuito**.
 
 ### Se hai tante cartelle EVENTLY
 
@@ -26,7 +26,15 @@ Lascia aperta la copia che mostra i tuoi dati. Dal pacchetto nuovo apri **TROVA_
 
 Poi ferma il server con Ctrl+C nel suo Terminale e lancia AGGIORNA_EVENTLY.command dal pacchetto nuovo, scegliendo **la cartella appena individuata**, non quella del download. Riapri dall'alias; nel browser premi Cmd+Maiusc+R e controlla i pulsanti Valore attribuito / Presenze sopra il grafico. Non serve reimportare file o ripristinare nuovamente il database. Il rilevatore è collaudato con processi simulati; l'apertura fisica del Finder richiede il Mac.
 
-## Novità V2.3 da provare
+## Verifica V2.3.1
+
+1. In **Eventi → Modifica**, cerca **Classificazione dell’evento**. Scegli Mercato, Città e Format. Salva e riapri per controllare che siano rimasti. Il campo **Luogo (testo)** mantiene il valore esistente.
+2. Usa **Classifica eventi** per lo storico. Controlla quanti eventi mancano, seleziona quelli da aggiornare e verifica l’anteprima prima di confermare.
+3. In **Community Insights**, usa il sottomenu. Imposta mercato e periodo e passa da **Geografia & Cross-Area** a **Customer Journey** o **Fedeltà & Ritorni**. Mercato e periodo restano attivi.
+4. Se Cross-Area segnala eventi da classificare, apri **Classifica eventi** dall’avviso. Verifica la completezza dei dati presenze nei singoli eventi.
+5. In **Performance eventi**, apri **Event Comparison Pro** e seleziona due gruppi. [Rapporto di rilascio](docs/RELEASE_V231.md)
+
+## Funzionalità introdotte in V2.3
 
 - In **Eventi**, apri la classificazione di un evento oppure seleziona più eventi storici. Crea le voci di catalogo necessarie e verifica l'anteprima. Imposta la completezza delle presenze quando hai verificato la fonte.
 - In **Overview**, usa il selettore **Mercato analizzato**. Controlla presenze e persone uniche e apri il pubblico Cross-Area. Il totale comprende anche gli eventi da classificare.

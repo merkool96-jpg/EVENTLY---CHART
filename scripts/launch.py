@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+import zipfile
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -28,16 +29,39 @@ def run(args, cwd=ROOT):
     subprocess.run([str(arg) for arg in args], cwd=cwd, check=True, stdin=subprocess.DEVNULL)
 
 
+def frontend_build_key(frontend):
+    sources = [p for folder in ('src', 'public') for p in (frontend / folder).rglob('*') if p.is_file()]
+    sources += [p for p in frontend.iterdir() if p.is_file() and p.suffix in ('.json', '.ts', '.js', '.html')]
+    return digest(sources)
+
+
+def install_built_ui(frontend, build_key):
+    bundle = frontend / 'release-ui.zip'
+    if not bundle.is_file():
+        return False
+    with zipfile.ZipFile(bundle) as archive:
+        if archive.comment.decode('ascii') != build_key:
+            return False
+        dist = (frontend / 'dist').resolve()
+        if dist.parent != frontend.resolve() or dist.name != 'dist':
+            raise RuntimeError('Percorso riservato per la dashboard')
+        names = archive.namelist()
+        if 'index.html' not in names:
+            raise RuntimeError('La dashboard nel pacchetto non contiene la pagina iniziale')
+        for name in names:
+            path = Path(name)
+            target = dist / path
+            if path.is_absolute() or '..' in path.parts or dist not in target.resolve().parents:
+                raise RuntimeError('Percorso riservato negli asset della dashboard')
+        # Publish the entry point after its dependent assets are present.
+        for name in sorted(names, key=lambda item: item == 'index.html'):
+            archive.extract(name, dist)
+    return True
+
+
 def prepare():
     if sys.version_info < (3, 12):
         raise RuntimeError('Installa Python 3.12 o successivo da https://www.python.org/downloads/macos/ e riapri EVENTLY.')
-    npm = shutil.which('npm')
-    node = shutil.which('node')
-    if not npm or not node:
-        raise RuntimeError('Installa Node.js LTS da https://nodejs.org/ e riapri EVENTLY.')
-    major = int(subprocess.check_output([node, '--version'], text=True).strip().lstrip('v').split('.')[0])
-    if major < 22:
-        raise RuntimeError('Aggiorna Node.js alla versione LTS da https://nodejs.org/ e riapri EVENTLY.')
     python = ROOT / '.venv' / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
     if not python.exists():
         print('Preparazione iniziale di EVENTLY…', flush=True)
@@ -57,15 +81,21 @@ def prepare():
         print('Installazione delle dipendenze gratuite (solo al primo avvio o dopo un aggiornamento)…', flush=True)
         run([python, '-m', 'pip', 'install', '--disable-pip-version-check', '-r', requirements])
         state['python'] = py_key
-    if state.get('npm') != npm_key or not (frontend / 'node_modules').exists():
-        run([npm, 'ci', '--no-fund', '--no-audit'], frontend)
-        state['npm'] = npm_key
-    sources = [p for folder in ('src', 'public') for p in (frontend / folder).rglob('*') if p.is_file()]
-    sources += [p for p in frontend.iterdir() if p.is_file() and p.suffix in ('.json', '.ts', '.js', '.html')]
-    build_key = digest(sources)
+    build_key = frontend_build_key(frontend)
     if state.get('build') != build_key or not (frontend / 'dist/index.html').is_file():
         print('Preparazione della dashboard…', flush=True)
-        run([npm, 'run', 'build'], frontend)
+        if not install_built_ui(frontend, build_key):
+            npm = shutil.which('npm')
+            node = shutil.which('node')
+            if not npm or not node:
+                raise RuntimeError('Installa Node.js LTS da https://nodejs.org/ e riapri EVENTLY.')
+            major = int(subprocess.check_output([node, '--version'], text=True).strip().lstrip('v').split('.')[0])
+            if major < 22:
+                raise RuntimeError('Aggiorna Node.js alla versione LTS da https://nodejs.org/ e riapri EVENTLY.')
+            if state.get('npm') != npm_key or not (frontend / 'node_modules').exists():
+                run([npm, 'ci', '--no-fund', '--no-audit'], frontend)
+                state['npm'] = npm_key
+            run([npm, 'run', 'build'], frontend)
         state['build'] = build_key
     state_path.write_text(json.dumps(state))
     return python

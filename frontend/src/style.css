@@ -1402,3 +1402,65 @@ select[multiple]{min-height:90px}.event-performance .table-wrap{max-width:100%}
 .v23-intelligence details { margin-block: .5rem; }
 .v23-overlap { display: grid; gap: .4rem; margin: .75rem 0; }
 .v23-overlap meter { max-width: 45%; margin-inline: .5rem; }
+
+.analytics-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0 0 1rem;
+  padding: .4rem;
+  background: #edf3ed;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+}
+.analytics-nav button {
+  width: auto;
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: .45rem;
+  padding: .45rem .75rem;
+  background: transparent;
+}
+.analytics-nav button[aria-current="page"],
+.analytics-nav button[aria-pressed="true"] {
+  color: #fff;
+  background: #2f654b;
+}
+.analytics-nav button:focus-visible {
+  outline: 2px solid #214f3b;
+  outline-offset: 2px;
+}
+.analytics-filters { margin-bottom: 1rem; }
+.analytics-view .alert { margin-block: .75rem; }
+.insight-group { margin-top: 1.25rem; }
+.event-editor fieldset {
+  margin: 0;
+  padding: .75rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .5rem;
+}
+.event-editor legend { padding-inline: .35rem; font-weight: 650; }
+.classification-field { display: flex; align-items: end; gap: .35rem; min-width: 0; }
+.classification-field label { flex: 1; min-width: 0; }
+.classification-field select { width: 100%; }
+.classification-field button { flex-shrink: 0; }
+
+.analytics-nav { flex-direction: row; align-items: center; }
+.analytics-filters .mapping-grid { grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr)); }
+.analytics-view .alert {
+  background: #f5f8f3;
+  border: 1px solid #dce8da;
+  border-radius: .45rem;
+}
+.analytics-view .alert.error { background: #ffe9e5; border-color: #f4cbc4; }
+.event-editor form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .65rem 1rem;
+}
+.event-editor form > :is(fieldset, .checkbox-label, p, small, button) { grid-column: 1 / -1; }
+.event-editor form > button { justify-self: start; }
+@media (max-width: 600px) {
+  .event-editor form { grid-template-columns: 1fr; }
+}

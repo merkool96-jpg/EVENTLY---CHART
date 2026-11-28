@@ -47,16 +47,31 @@ if c.get('/api/health').json().get('schema_version',0)>=5:
         assert draft.status_code==200,draft.text
         assert c.post('/api/v22/bulk/'+draft.json()['token']+'/confirm').status_code==200
     assert c.post('/api/v22/people/1/notes',json={'text':'Nota sintetica da preservare'}).status_code==200
+if c.get('/api/health').json().get('schema_version',0)>=6:
+    market=c.post('/api/v23/catalog/market',json={'name':'Milano'}).json()['id']
+    fmt=c.post('/api/v23/catalog/format',json={'name':'Format sintetico'}).json()['id']
+    draft=c.post('/api/v23/classification/preview',json={'event_ids':[e],'assignment':{'market_id':market,'format_id':fmt,'attendance_coverage':'complete'}})
+    assert draft.status_code==200,draft.text
+    assert c.post('/api/v23/classification/'+draft.json()['token']+'/confirm').status_code==200
 '''
         subprocess.run([sys.executable,'-c',seed],cwd=target,env=env,check=True,capture_output=True)
         before=snapshot(database)
         with sqlite3.connect(database) as c:previous_schema=c.execute('PRAGMA user_version').fetchone()[0]
         backup=apply_update(args.source,target,False)
         with sqlite3.connect(database) as c:assert c.execute('PRAGMA user_version').fetchone()[0]==previous_schema
-        launch='''from backend.app import app
+        ui_check = "from scripts.launch import ROOT, frontend_build_key, install_built_ui; frontend=ROOT/'frontend'; assert install_built_ui(frontend,frontend_build_key(frontend))"
+        subprocess.run([sys.executable,'-c',ui_check],cwd=target,env=env,check=True)
+        launch=r'''from backend.app import app
 from fastapi.testclient import TestClient
 c=TestClient(app)
-assert c.get('/api/health').status_code==200
+assert c.get('/api/health').json()['version']=='2.3.1'
+import re
+home=c.get('/')
+assert home.status_code==200
+script=re.search(r'src="([^"]+\.js)"',home.text)
+assert script
+asset=c.get(script.group(1))
+assert 'Classificazione dell’evento' in asset.text and 'Geografia & Cross-Area' in asset.text
 assert c.get('/api/dashboard').json()['attendance']==2
 assert c.get('/api/v2/people').json()['total']==2
 '''
@@ -99,7 +114,7 @@ assert {r['kind'] for r in profile['records']}=={'vip','tag','reward','note'}
         result=subprocess.run([sys.executable,'-c',check],cwd=rollback,env=rollback_env,check=True,capture_output=True,text=True)
         assert int(result.stdout.strip())==previous_schema,result.stdout
         assert snapshot(restored)==before
-        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':6,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'rollback_verified':True,'scope':'temporary synthetic installation only'},indent=2))
+        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':6,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'rollback_verified':True,'bundled_ui_verified':True,'scope':'temporary synthetic installation only'},indent=2))
 
 
 if __name__=='__main__':main()
