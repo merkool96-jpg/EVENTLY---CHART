@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import "./style.css";
 import {Classification,GeoOverview,IndividualJourney,Intelligence,MarketSelect} from "./Intelligence";
+import {Analytics232,analyticsViews,useAnalyticsPreference} from "./Analytics232";
 import {EventClassificationFields,readClassification} from "./EventClassificationFields";
 import { EventsPage } from "./EventsPage";
 import {CommunitySegments,VIPConsole,CRMProfile,EventComparison} from "./CommunityUI";
@@ -171,9 +172,9 @@ function App() {
     [history, setHistory] = useState<History[]>([]),
     [imports, setImports] = useState<ImportEntry[]>([]);
   const [peoplePreset,setPeoplePreset]=useState<any>(null);
-  const [market,setMarket]=useState('');
-  const [analyticsTab,setAnalyticsTab]=useState('overview');
-  const [period,setPeriod]=useState({start:'',end:''});
+  const [market,setMarket]=useAnalyticsPreference('market','');
+  const [analyticsTab,setAnalyticsTab]=useAnalyticsPreference('view','acquisition');
+  const [period,setPeriod]=useAnalyticsPreference('period',{start:'',end:''});
   const [classifying,setClassifying]=useState(false);
   const [performanceView,setPerformanceView]=useState('pro');
   const openClassification=()=>{setClassifying(true);setPage('Eventi')};
@@ -182,7 +183,7 @@ function App() {
   const analysisPage=['Dashboard','Partecipanti','Top 50','Segmenti Community','Community Analytics','Performance eventi'].includes(page);
   const marketPath=market?'?market_id='+market:'';
   const catalogChanged=()=>{catalogResult.reload();setPanelVersion(v=>v+1);void refresh()};
-  const openPeople=(ids:number[])=>{setPeoplePreset({person_ids:ids});setPanelVersion(v=>v+1);setPage('Partecipanti')};
+  const openPeople=(ids:number[],criterion?:string)=>{setPeoplePreset({person_ids:ids,analysisCriterion:criterion});setPanelVersion(v=>v+1);setPage('Partecipanti')};
   const openAnalysisEvent=(id:number)=>{setProfile(null);setWorkspace(id)};
   const intelligence={market,catalog,events,version:panelVersion,openPeople,openEvent:openAnalysisEvent};
   const dataRequest = useRef(0);
@@ -423,7 +424,7 @@ function App() {
               </button>
             </div>
           )}
-          {analysisPage&&page!=='Community Analytics'&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{page==='Partecipanti'&&peoplePreset?.person_ids&&<small>Elenco della transizione o del gruppo selezionato. Metriche profilo sull’intero storico.</small>}{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
+          {analysisPage&&page!=='Community Analytics'&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{page==='Partecipanti'&&peoplePreset?.person_ids&&<small>{peoplePreset.analysisCriterion||"Gruppo selezionato"} · Metriche profilo sull’intero storico.</small>}{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
           {page==='Dashboard'&&<GeoOverview market={market} version={panelVersion} openPeople={openPeople} openInsights={()=>{setAnalyticsTab('insights');setPage('Community Analytics')}}/>}
           {stats && page === "Dashboard" && (
             <>
@@ -567,10 +568,13 @@ function App() {
             {(performanceView==='pro'||market)?<Intelligence {...intelligence} comparison/>:<EventComparison version={panelVersion}/>}
           </>}
           {page==='Community Analytics'&&<>
-            {analyticsTab==='legacy'&&<nav className="analytics-nav" aria-label="Analisi storica"><button onClick={()=>setAnalyticsTab('overview')}>Torna a Panoramica Community</button></nav>}
+            {!(analyticsTab in analyticsViews)&&<nav className="analytics-nav" aria-label="Approfondimenti"><button onClick={()=>setAnalyticsTab(analyticsTab==='journey'?'behavior':analyticsTab==='loyalty'?'retention':analyticsTab==='legacy'?'acquisition':'markets')}>Torna alle analisi della community</button></nav>}
             {analyticsTab==='legacy'
               ? <AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={openSegment}/>
-              : <Intelligence {...intelligence} community={{tab:analyticsTab,changeTab:setAnalyticsTab,period,setPeriod,changeMarket:setMarket,openClassification}}/>}
+              : analyticsTab in analyticsViews
+                ? <Analytics232 view={analyticsTab as keyof typeof analyticsViews} setView={setAnalyticsTab} market={market} setMarket={setMarket}
+                    period={period} setPeriod={setPeriod} catalog={catalog} version={panelVersion} openPeople={openPeople} openEvent={openAnalysisEvent} classify={openClassification}/>
+                : <Intelligence {...intelligence} community={{tab:analyticsTab,changeTab:setAnalyticsTab,period,setPeriod,changeMarket:setMarket,openClassification}}/>}
           </>}
           {page==='Qualità Dati'&&<QualityPage onOpen={showProfile} onEvent={setWorkspace} onChange={()=>{void refresh()}}/>}
           {page==='Impostazioni'&&<SettingsPage/>}

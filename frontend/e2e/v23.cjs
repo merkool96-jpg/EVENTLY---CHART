@@ -45,6 +45,8 @@ const origin = process.env.EVENTLY_URL || 'http://127.0.0.1:8053';
     await page.getByLabel('Mercato analizzato').selectOption({label:'Milano'});
     await page.getByRole('button',{name:'Community Insights',exact:true}).click();
     assert.equal(await page.getByLabel('Mercato analizzato').inputValue(),String(milano.id));
+    await page.getByRole('button',{name:'Fidelizzazione',exact:true}).click();
+    await page.getByRole('button',{name:'Approfondisci ritorni per evento e a giorni'}).click();
     const intelligence=page.locator('.v23-intelligence');
     await intelligence.getByRole('button',{name:'Fedeltà & Ritorni',exact:true}).click();
     await intelligence.getByRole('heading',{name:/1 \/ 1/}).waitFor();

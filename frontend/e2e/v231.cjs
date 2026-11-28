@@ -38,7 +38,8 @@ const screenshots = process.env.EVENTLY_SCREENSHOTS;
     }
     await page.goto(origin);
     await community();
-    await subgroup('Geografia & Cross-Area').press('Enter');
+    await nav('Mercati & Community').press('Enter');
+    await nav('Approfondisci Cross-Area').press('Enter');
     await view().getByText('6 eventi storici ancora da classificare',{exact:true}).waitFor();
     await screenshot('community');
     await view().getByRole('button',{name:'Classifica eventi',exact:true}).click();

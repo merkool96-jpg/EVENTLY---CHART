@@ -40,6 +40,9 @@ export function EventClassificationFields({event,catalog,onCatalogChanged}:{even
           <button type="button" disabled={Boolean(pending)} aria-label={'Crea voce · '+title} onClick={()=>create(kind,title)}>+ Crea</button>
         </div>;
       })}
+      <label>Modalità di ingresso<select aria-label="Modalità di ingresso" name="entry_mode" defaultValue={String(event?.entry_mode??'')}>
+        <option value="">Non noto</option><option value="free">Gratuito</option><option value="paid">A pagamento</option><option value="mixed">Misto</option>
+      </select><small>Descrive l’evento. Il valore per presenza resta separato.</small></label>
       <label>Completezza dati presenze<select aria-label="Completezza dati presenze" name="attendance_coverage" defaultValue={String(event?.attendance_coverage==='unknown'?'':event?.attendance_coverage??'')}>
         <option value="">Da verificare</option><option value="complete">Completi</option><option value="incomplete">Incompleti</option>
       </select><small>Riguarda chi ha partecipato all’evento.</small></label>
@@ -53,6 +56,8 @@ export function readClassification(form:FormData,event:Record<string,unknown>|nu
     const key=kind+'_id', value=form.get(key);
     if(value!==null&&String(value)!==String(event?.[key]??'')) classification[key]=value?Number(value):null;
   }
+  const entry=form.get('entry_mode');
+  if(entry!==null&&String(entry)!==String(event?.entry_mode??'')) classification.entry_mode=entry?String(entry):null;
   const coverage=form.get('attendance_coverage');
   if(coverage!==null&&coverage!==event?.attendance_coverage&&!(coverage===''&&(!event?.attendance_coverage||event.attendance_coverage==='unknown'))) {
     classification.attendance_coverage=String(coverage||'unknown');

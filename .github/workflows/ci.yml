@@ -17,9 +17,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: python -m pip install -r backend/requirements.lock
       - run: EVENTLY_DB="$RUNNER_TEMP/evently-tests-control.db" python -m pytest backend/tests -v
-      - name: Rehearse V2.3 to V2.3.1 with bundled UI on synthetic data
-        run: python -m scripts.verify_v2_update --base 135e163
-      - name: Rehearse V2.2.1 to V2.3.1 on synthetic data
+      - name: Rehearse V2.3.1 to V2.3.2 with bundled UI on synthetic data
+        run: python -m scripts.verify_v2_update --base 74390dc
+      - name: Rehearse V2.2.1 to V2.3.2 on synthetic data
         run: EVENTLY_DB="$RUNNER_TEMP/evently-upgrade-control.db" python -m scripts.verify_v2_update
       - name: Rehearse V2.0.1 to V2.3 on synthetic data
         run: EVENTLY_DB="$RUNNER_TEMP/evently-v21-upgrade-control.db" python -m scripts.verify_v2_update --base f08e73e
@@ -105,3 +105,12 @@ jobs:
             sleep 1
           done
           node frontend/e2e/v231.cjs
+          EVENTLY_DB="$RUNNER_TEMP/evently-v232.db" python -m uvicorn backend.app:app --host 127.0.0.1 --port 8092 > "$RUNNER_TEMP/evently-v232.log" 2>&1 &
+          v232_pid=$!
+          trap 'kill "$api_pid" "$profiles_pid" "$v21_pid" "$v22_pid" "$large_pid" "$v23_pid" "$v231_pid" "$v232_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8092/api/health > /dev/null; then break; fi
+            kill -0 "$v232_pid"
+            sleep 1
+          done
+          node frontend/e2e/v232.cjs
