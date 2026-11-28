@@ -1,5 +1,6 @@
 """Operational V2 endpoints kept separate from the compatible V1.2 API."""
 import hashlib
+from .migrations import SCHEMA_VERSION
 import json
 import os
 from pathlib import Path
@@ -247,7 +248,7 @@ def register(app,db,get_db_path,lock):
         folder=Path(tempfile.mkdtemp(prefix='evently-restore-'));path=folder/'candidate.db';path.write_bytes(content);path.chmod(0o600)
         try:
             with sqlite3.connect(path) as c:
-                if c.execute('PRAGMA integrity_check').fetchone()[0]!='ok' or c.execute('PRAGMA user_version').fetchone()[0]>5:raise ValueError()
+                if c.execute('PRAGMA integrity_check').fetchone()[0]!='ok' or c.execute('PRAGMA user_version').fetchone()[0]>SCHEMA_VERSION:raise ValueError()
                 for table in ('people','events','attendance'):c.execute(f'SELECT COUNT(*) FROM {table}')
             migrate(path)
             with sqlite3.connect(path) as c:

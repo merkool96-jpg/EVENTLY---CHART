@@ -20,18 +20,21 @@ def columns(body):
     return [(k,COLUMNS[k]) for k in dict.fromkeys(keys)]
 
 
-def selection(c,body):
-    selected=select_people(people_report(c),body.get('filters'),body.get('q',''))
-    if body.get('ids') is not None:selected=[p for p in selected if p['id'] in set(body['ids'])]
+def selection(c,body,report=None):
+    selected=select_people(people_report(c) if report is None else report,body.get('filters'),body.get('q',''))
+    if body.get('ids') is not None:
+        ids=set(body['ids'])
+        selected=[p for p in selected if p['id'] in ids]
     if body.get('exclude_ids'):
         excluded=set(body['exclude_ids']);selected=[p for p in selected if p['id'] not in excluded]
     return selected
 
 
 def export(c,body):
-    chosen=columns(body);people=selection(c,body);format=body.get('format','xlsx')
+    report=people_report(c)
+    chosen=columns(body);people=selection(c,body,report);format=body.get('format','xlsx')
     if format not in ('xlsx','csv'):raise HTTPException(422,'Formato lista non valido')
-    _,_,membership=people_report(c);visible,_=states(c,membership)
+    visible,_=states(c,report[2]) if any(key in ('notes','rewards') for key,_ in chosen) else ({},[])
     rows=[]
     for p in people:
         row=[]

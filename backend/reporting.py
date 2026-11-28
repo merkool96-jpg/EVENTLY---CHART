@@ -9,11 +9,13 @@ def people_report(c, include_excluded=False):
     canonical=canonical_profiles(c,ps,membership,members)
     es={e['id']:dict(e) for e in c.execute('SELECT * FROM events WHERE include_analytics=1')}
     if include_excluded:es={e['id']:dict(e) for e in c.execute('SELECT * FROM events')}
+    from .geography import attach
+    attach(c, es)
     evidence=load_evidence(c)
     overrides=[dict(r) for r in c.execute('SELECT * FROM participation_overrides WHERE active=1 ORDER BY id')]
     per_group={gid:{} for gid in members}
     for row in c.execute('SELECT * FROM attendance ORDER BY id'):
-        if row['event_id'] not in es:
+        if row['event_id'] not in es or (not include_excluded and es[row['event_id']].get('occurrence') in ('planned','cancelled')):
             continue
         gid=membership[row['person_id']]
         current=per_group[gid].setdefault(row['event_id'],{**{s:False for s in STATES},'amount':0,'records':[]})

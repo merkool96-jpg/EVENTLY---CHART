@@ -21,7 +21,7 @@ from .reporting import people_report, events_report, public_person, matches_filt
 from .profiles import canonical_profiles,save_profile,recommend
 from .exporting import export_file
 
-app = FastAPI(title='EVENTLY', version='2.2.1')
+app = FastAPI(title='EVENTLY', version='2.3.0')
 @app.exception_handler(sqlite3.Error)
 async def storage_error(request,error):
     return JSONResponse(status_code=500,content={'detail':'Operazione non completata. I dati sono stati conservati: riprova o controlla il backup.'})
@@ -105,7 +105,7 @@ def active_event(c,eid):
 def health():
     with db() as c:
         version=c.execute('PRAGMA user_version').fetchone()[0]
-    return {'status':'ok','schema_version':version,'version':'2.2.1'}
+    return {'status':'ok','schema_version':version,'version':'2.3.0'}
 
 
 @app.post('/api/backup')
@@ -154,9 +154,13 @@ def delete_event(event_id:int):
 
 
 @app.get('/api/people')
-def people(q:str='',limit:int=10000,ranked:bool=False):
+def people(q:str='',limit:int=10000,ranked:bool=False,market_id:int|None=None):
     with db() as c:
-        ps,_,_=people_report(c)
+        report=people_report(c)
+        ps=report[0]
+        if market_id is not None:
+            from .querying import select_people
+            ps=select_people(report,{'market_id':market_id,'min_visits':1},q)
         ps=[public_person(p) for p in ps if (not ranked or p['visits']>0) and matches_filter(p,q)]
         return ps[:max(1,min(limit,10000))]
 
@@ -246,11 +250,15 @@ def change_status(attendance_id:int,s:Status):
 
 
 @app.get('/api/dashboard')
-def dashboard():
+def dashboard(market_id:int|None=None):
     with db() as c:
         report=people_report(c)
-        es=events_report(c,report)
-        ps,_,_=report
+        ps,events,membership=report
+        if market_id is not None:
+            from .querying import select_people
+            ps=select_people(report,{'market_id':market_id})
+            events={eid:e for eid,e in events.items() if e.get('market_id')==market_id and e.get('occurrence') not in ('planned','cancelled')}
+        es=events_report(c,(ps,events,membership))
     return {'people':len(ps),'events':len(es),'attributed_value':sum(e['attributed_value'] or 0 for e in es),'undefined_events':sum(e['participant_value_cents'] is None for e in es),'actual_spend':sum(e['actual_spend'] for e in es),'cost':sum(e['cost'] for e in es),'attendance':sum(e['participants'] for e in es),'registrations':sum(e['registrations'] for e in es),'unknown':sum(e['unknown'] for e in es),'returning':sum(p['visits']>1 for p in ps),'timeline':es[::-1]}
 
 
@@ -439,6 +447,8 @@ from .v2api import register as register_v2
 register_v2(app,db,lambda:DB,DB_LOCK)
 from .v22api import register as register_v22
 register_v22(app,db)
+from .v23api import register as register_v23
+register_v23(app,db)
 
 DIST=Path(__file__).parent.parent/'frontend'/'dist'
 if DIST.exists():

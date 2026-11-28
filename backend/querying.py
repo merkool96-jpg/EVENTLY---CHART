@@ -16,6 +16,7 @@ class Filters(BaseModel):
     reward_status:str=''
     asof:str=''
 
+    market_id:int|None=None
     event_id:int|None=None
     category:str=''
     start:str=''
@@ -50,9 +51,10 @@ class Filters(BaseModel):
 def select_people(report,filters=None,q='',sort='visits',direction='desc',ranked=False):
     f=filters if isinstance(filters,Filters) else Filters(**(filters or {}))
     people,events,_=report
+    market_events = {eid:e for eid,e in events.items() if e.get("market_id")==f.market_id} if f.market_id is not None else events
     selected=[]
     person_ids=set(f.person_ids) if f.person_ids is not None else None
-    scoped=bool(f.event_id or f.category or f.start or f.end or f.pricing)
+    scoped=bool(f.market_id or f.event_id or f.category or f.start or f.end or f.pricing)
     for original in people:
         if person_ids is not None and original['id'] not in person_ids:continue
         if f.vip is not None and original.get('vip',False)!=f.vip:continue
@@ -60,11 +62,13 @@ def select_people(report,filters=None,q='',sort='visits',direction='desc',ranked
         if (f.reward_campaign is not None or f.reward_status) and not any((f.reward_campaign is None or r['campaign_id']==f.reward_campaign) and (not f.reward_status or r['status']==f.reward_status) for r in original.get('_reward_info',[])):continue
         if f.community_segment:
             from .community import match
-            if not match(original,events,f.community_segment,original.get('_community_settings',{}),f.asof or None,f.segment_start,f.segment_end):continue
+            scoped_person = original if f.market_id is None else {**original,'event_data':{eid:v for eid,v in original['event_data'].items() if events[eid].get('market_id')==f.market_id}}
+            scoped_events = events if f.market_id is None else market_events
+            if not match(scoped_person,scoped_events,f.community_segment,original.get('_community_settings',{}),f.asof or None,f.segment_start,f.segment_end):continue
         if f.search_text and not matches_filter(original,f.search_text):continue
         if not matches_filter(original,q) or original['visits']<f.global_min_visits:continue
         p={**original};p['first_seen_global']=p['first_seen'];p['last_seen_global']=p['last_seen']
-        visits={eid:v for eid,v in p['event_data'].items() if (not f.event_id or eid==f.event_id) and (not f.category or events[eid]['category']==f.category) and (not f.start or events[eid]['date']>=f.start) and (not f.end or events[eid]['date']<=f.end) and (not f.pricing or (f.pricing=='free' and events[eid]['participant_value_cents']==0) or (f.pricing=='paid' and events[eid]['participant_value_cents'] is not None and events[eid]['participant_value_cents']>0) or (f.pricing=='undefined' and events[eid]['participant_value_cents'] is None))}
+        visits={eid:v for eid,v in p['event_data'].items() if (f.market_id is None or events[eid].get('market_id')==f.market_id) and (not f.event_id or eid==f.event_id) and (not f.category or events[eid]['category']==f.category) and (not f.start or events[eid]['date']>=f.start) and (not f.end or events[eid]['date']<=f.end) and (not f.pricing or (f.pricing=='free' and events[eid]['participant_value_cents']==0) or (f.pricing=='paid' and events[eid]['participant_value_cents'] is not None and events[eid]['participant_value_cents']>0) or (f.pricing=='undefined' and events[eid]['participant_value_cents'] is None))}
         if scoped and not visits:continue
         confirmed=[eid for eid,v in visits.items() if v['confirmed']]
         p.update(event_data=visits,visits=len(confirmed),value=sum(events[eid]['participant_value_cents'] or 0 for eid in confirmed),undefined_values=sum(events[eid]['participant_value_cents'] is None for eid in confirmed),last_seen=max((events[eid]['date'] for eid in confirmed),default=None))

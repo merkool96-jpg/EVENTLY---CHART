@@ -1394,3 +1394,9 @@ textarea:focus-visible{outline:3px solid #2f654b;outline-offset:3px}
 .distribution-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px;margin:20px 0}.distribution-bars>div{border:1px solid #e0e9dd;border-radius:8px;padding:14px}
 select[multiple]{min-height:90px}.event-performance .table-wrap{max-width:100%}
 @media(max-width:700px){.segment-grid,.crm-fields{grid-template-columns:1fr}.crm-selection{align-items:flex-start}.distribution-bars{grid-template-columns:1fr}.crm-profile .toolbar{align-items:flex-start}}
+
+.v23-scroll { max-height: 20rem; overflow: auto; padding: .5rem; }
+.v23-scroll > label { display: block; margin-bottom: .4rem; }
+.v23-intelligence { margin-bottom: 1.25rem; }
+.v23-intelligence .mapping-grid { margin-block: .75rem; }
+.v23-intelligence details { margin-block: .5rem; }

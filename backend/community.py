@@ -42,22 +42,30 @@ def match(p,events,key,config,asof=None,start='',end=''):
     return False
 
 
-def segments(c,report,start='',end='',asof=None):
+def segments(c,report,start='',end='',asof=None,market_id=None):
     from .querying import select_people
     config=settings(c);today=date.fromisoformat(asof) if asof else date.today();end=end or today.isoformat();start=start or (today-timedelta(days=364)).isoformat()
     definitions=[('super','Super Fedeli',f"Almeno {config['super_visits']} presenze storiche"),('regular','Partecipanti Abituali',f"Almeno {config['regular_visits']} presenze negli ultimi {config['regular_days']} giorni"),('new','Nuovi',f'Prima presenza conosciuta dal {start} al {end}'),('recovery','Inattivi da recuperare',f"Almeno {config['recovery_visits']} presenze, nessuna da {config['recovery_days']} giorni e almeno {config['recovery_opportunities']} occasioni successive"),('positive','Frequentatori con valore positivo',f"Almeno {config['positive_visits']} presenze in eventi con valore attribuito positivo"),('vip_candidates','Candidati VIP',f"Almeno {config['vip_visits']} storiche, {config['vip_recent_visits']} in {config['vip_recent_days']} giorni, ultima entro {config['vip_last_days']} giorni. Nessuna assegnazione automatica.")]
+    if market_id is not None:
+        people,events,_ = report
+        events = {eid:e for eid,e in events.items() if e.get('market_id')==market_id}
+        scoped = [{**p,'event_data':{eid:v for eid,v in p['event_data'].items() if eid in events}} for p in people]
+    else:
+        scoped,events,_ = report
     results=[];previous=today-timedelta(days=30)
     for key,name,definition in definitions:
-        ids=[p['id'] for p in report[0] if match(p,report[1],key,config,today.isoformat(),start,end)]
+        ids=[p['id'] for p in scoped if match(p,events,key,config,today.isoformat(),start,end)]
         if key=='new':
             length=(date.fromisoformat(end)-date.fromisoformat(start)).days+1
             old_end=date.fromisoformat(start)-timedelta(days=1);old_start=old_end-timedelta(days=length-1)
-            prior=sum(match(p,report[1],key,config,today.isoformat(),old_start.isoformat(),old_end.isoformat()) for p in report[0]);comparison=f'Periodo precedente di {length} giorni'
+            prior=sum(match(p,events,key,config,today.isoformat(),old_start.isoformat(),old_end.isoformat()) for p in scoped);comparison=f'Periodo precedente di {length} giorni'
         else:
-            prior=sum(match(p,report[1],key,config,previous.isoformat()) for p in report[0]);comparison=f'Stesso criterio al {previous.isoformat()}, ricostruito dalla storia conosciuta oggi'
-        f={'community_segment':key}
+            prior=sum(match(p,events,key,config,previous.isoformat()) for p in scoped);comparison=f'Stesso criterio al {previous.isoformat()}, ricostruito dalla storia conosciuta oggi'
+        f={'community_segment':key,**({'market_id':market_id} if market_id is not None else {})}
         if key=='new':f.update(segment_start=start,segment_end=end)
         results.append({'key':key,'name':name,'definition':definition,'count':len(ids),'previous_count':prior,'change':None if key=='vip_candidates' else len(ids)-prior,'comparison':('Stato VIP storico non ricostruito: variazione non disponibile' if key=='vip_candidates' else comparison),'filters':f})
     for row in c.execute('SELECT * FROM crm_segments WHERE archived=0 ORDER BY id'):
-        f=json.loads(row['filters']);results.append({'key':'custom_'+str(row['id']),'name':row['name'],'definition':'Segmento personalizzato: filtri salvati, membri ricalcolati','count':len(select_people(report,f)),'change':None,'comparison':'Confronto temporale non disponibile per questo filtro personalizzato','filters':f})
+        f=json.loads(row['filters']);
+        if market_id is not None:f['market_id']=market_id
+        results.append({'key':'custom_'+str(row['id']),'name':row['name'],'definition':'Segmento personalizzato: filtri salvati, membri ricalcolati','count':len(select_people(report,f)),'change':None,'comparison':'Confronto temporale non disponibile per questo filtro personalizzato','filters':f})
     return results

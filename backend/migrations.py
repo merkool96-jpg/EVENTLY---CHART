@@ -26,7 +26,24 @@ def backup_database(path):
     return target
 
 
-def migrate(path,target_version=5):
+SCHEMA_VERSION = 6
+
+
+def migrate(path,target_version=SCHEMA_VERSION):
+    if target_version == 6:
+        with sqlite3.connect(path) as c:
+            current = c.execute('PRAGMA user_version').fetchone()[0]
+        if current > 6:
+            raise ValueError('Database più recente: usare una versione compatibile')
+        if current == 6:
+            return
+        if current < 5:
+            migrate(path, target_version=5)
+        else:
+            backup_database(path)
+        from .geography import upgrade
+        upgrade(path)
+        return
     if target_version==5:
         with sqlite3.connect(path) as c:
             current=c.execute('PRAGMA user_version').fetchone()[0]

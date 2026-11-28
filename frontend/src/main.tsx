@@ -19,12 +19,13 @@ import {
   Trash2,
 } from "lucide-react";
 import "./style.css";
+import {Classification,GeoOverview,IndividualJourney,Intelligence,MarketSelect} from "./Intelligence";
 import { EventsPage } from "./EventsPage";
 import {CommunitySegments,VIPConsole,CRMProfile,EventComparison} from "./CommunityUI";
 import { ParticipantsChart } from "./ParticipantsChart";
 import { ImportWizard } from "./ImportWizard";
 import { MergeDialog, EditPersonDialog, ExportDialog } from "./PersonDialogs";
-import {PeoplePage,EventWorkspace,ReviewPage,QualityPage,AnalyticsPage,SettingsPage,ImportHistory,states as statusLabels} from './V2Panels';
+import {PeoplePage,EventWorkspace,ReviewPage,QualityPage,AnalyticsPage,SettingsPage,ImportHistory,useData,states as statusLabels} from './V2Panels';
 import {
   defaultPeopleSort,
   nextPeopleSort,
@@ -53,6 +54,7 @@ type Person = {
   incomplete: boolean;
 };
 type Event = {
+  market_id?: number | null;
   id: number;
   name: string;
   date: string;
@@ -168,6 +170,15 @@ function App() {
     [history, setHistory] = useState<History[]>([]),
     [imports, setImports] = useState<ImportEntry[]>([]);
   const [peoplePreset,setPeoplePreset]=useState<any>(null);
+  const [market,setMarket]=useState('');
+  const catalogResult=useData('/v23/catalog?revision='+panelVersion);
+  const catalog=catalogResult.data||[];
+  const analysisPage=['Dashboard','Partecipanti','Top 50','Segmenti Community','Community Analytics','Performance eventi'].includes(page);
+  const marketPath=market?'?market_id='+market:'';
+  const catalogChanged=()=>{setPanelVersion(v=>v+1);void refresh()};
+  const openPeople=(ids:number[])=>{setPeoplePreset({person_ids:ids});setPanelVersion(v=>v+1);setPage('Partecipanti')};
+  const openAnalysisEvent=(id:number)=>{setProfile(null);setWorkspace(id)};
+  const intelligence={market,catalog,events,version:panelVersion,openPeople,openEvent:openAnalysisEvent};
   const dataRequest = useRef(0);
   const reviewRequest = useRef(0);
   async function refresh(scope: "all" | "review" = "all") {
@@ -198,16 +209,16 @@ function App() {
     ];
     if (scope === "all")
       tasks.push(
-        load("/people?limit=3", setPeople, "data"),
+        load("/people?limit=3"+(market?"&market_id="+market:""), setPeople, "data"),
         load("/events?include_archived=true", setEvents, "data"),
-        load("/dashboard", setStats, "data"),
+        load("/dashboard"+marketPath, setStats, "data"),
         load("/imports", setImports, "data"),
       );
     await Promise.all(tasks);
   }
   useEffect(() => {
     void refresh();
-  }, []);
+  }, [market]);
   async function act(
     fn: () => Promise<unknown>,
     message: string,
@@ -405,6 +416,8 @@ function App() {
               </button>
             </div>
           )}
+          {analysisPage&&<div className="toolbar"><MarketSelect catalog={catalog} market={market} change={setMarket}/>{catalogResult.error&&<span role="alert">{catalogResult.error}</span>}</div>}
+          {page==='Dashboard'&&<GeoOverview market={market} version={panelVersion} openPeople={openPeople}/>}
           {stats && page === "Dashboard" && (
             <>
               {stats.unknown > 0 && (
@@ -504,7 +517,7 @@ function App() {
                 </button>
               </div>
               <div className="event-grid">
-                {events.slice(0, 3).map((e, i) => (
+                {events.filter(e=>!market||String(e.market_id)===market).slice(0, 3).map((e, i) => (
                   <EventCard
                     key={e.id}
                     event={e}
@@ -533,13 +546,15 @@ function App() {
               )}
             </>
           )}
+          {page==='Eventi'&&<Classification events={events} catalog={catalog} onChange={catalogChanged}/>}
           {page==='Eventi'&&<EventsPage events={events} onOpen={setWorkspace} onEdit={openEvent} onCreate={()=>openEvent()} onImport={id=>{setTarget(String(id));setModal('import')}} onArchive={e=>{void act(()=>api('/v2/events/'+e.id+'/archive',json({archived:!e.archived})),e.archived?'Evento ripristinato':'Evento archiviato')}}/>}
-          {(page==='Partecipanti'||page==='Top 50')&&<PeoplePage key={page} version={panelVersion} ranked={page==='Top 50'} onOpen={showProfile} preset={peoplePreset}/>}
+          {(page==='Partecipanti'||page==='Top 50')&&<PeoplePage key={page+":"+String(peoplePreset?panelVersion:"")} market={peoplePreset?.person_ids?'':market} version={panelVersion} ranked={page==='Top 50'} onOpen={showProfile} preset={peoplePreset}/>}
           {page==='Importazioni'&&<ImportHistory/>}
-          {page==='Segmenti Community'&&<CommunitySegments onSegment={openSegment} version={panelVersion}/>}
+          {page==='Segmenti Community'&&<CommunitySegments market={market} onSegment={openSegment} version={panelVersion}/>}
           {page==='VIP & Rewards'&&<VIPConsole onSegment={openSegment} onOpen={showProfile} version={panelVersion}/>}
-          {page==='Performance eventi'&&<EventComparison version={panelVersion}/>}
-          {page==='Community Analytics'&&<AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={filters=>{setPeoplePreset(filters);setPanelVersion(v=>v+1);setPage('Partecipanti')}}/>}
+          {page==='Performance eventi'&&<><Intelligence {...intelligence} comparison/>{!market&&<EventComparison version={panelVersion}/>}</>}
+          {page==='Community Analytics'&&<Intelligence {...intelligence}/>}
+          {page==='Community Analytics'&&!market&&<AnalyticsPage version={panelVersion} onEvent={setWorkspace} onSegment={filters=>{setPeoplePreset(filters);setPanelVersion(v=>v+1);setPage('Partecipanti')}}/>}
           {page==='Qualità Dati'&&<QualityPage onOpen={showProfile} onEvent={setWorkspace} onChange={()=>{void refresh()}}/>}
           {page==='Impostazioni'&&<SettingsPage/>}
           {page==='Identità'&&<><ReviewPage key={panelVersion} onMerge={(a,b)=>setMergeTarget({a,b})} onOpen={showProfile} onChange={(aggregates=false)=>{void refresh(aggregates?'all':'review')}}/><section className="panel history-panel"><h3>Storico decisioni</h3>{history.slice(0,100).map(h=><div className="history-row" key={h.id}><div><strong>{h.action} · #{h.a}{h.b?' / #'+h.b:''}</strong><small>{h.reason} · {h.created_at} UTC</small></div>{h.action==='merge'&&h.active===1&&<button disabled={busy} onClick={()=>act(()=>api('/identity/links/'+h.link_id+'/undo',{method:'POST'}),'Unione annullata').then(()=>setPanelVersion(v=>v+1))}>Annulla unione</button>}</div>)}</section></>}
@@ -719,7 +734,7 @@ function App() {
           }}
         />
       )}
-      {workspace!==null&&<EventWorkspace version={panelVersion} id={workspace} onClose={()=>setWorkspace(null)} onOpen={p=>{setWorkspace(null);void showProfile(p)}} onChange={()=>{void refresh();setPanelVersion(v=>v+1)}}/>}
+      {workspace!==null&&<EventWorkspace version={panelVersion} id={workspace} catalog={catalog} onClose={()=>setWorkspace(null)} onOpen={p=>{setWorkspace(null);void showProfile(p)}} onChange={()=>{void refresh();setPanelVersion(v=>v+1)}}/>}
       {profile && (
         <div className="overlay">
           <section
@@ -809,6 +824,7 @@ function App() {
                 )}
               </div>
             ))}
+<IndividualJourney id={profile.id} catalog={catalog} version={panelVersion} openEvent={openAnalysisEvent}/>
 <CRMProfile id={profile.id} onChanged={()=>{setPanelVersion(v=>v+1);void refresh()}}/>
             <h3 className="profile-subtitle">La storia degli incontri</h3>
             {profile.events.map((e) => (

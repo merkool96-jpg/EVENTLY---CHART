@@ -5,7 +5,7 @@ def test_19_schema5_preserves_v21_and_backs_up(tmp_path):
     path=tmp_path/'old.db';migrate(path,4)
     with sqlite3.connect(path) as c:
         c.execute("INSERT INTO people(name) VALUES('Originale')");before=c.execute('SELECT * FROM people').fetchall()
-    migrate(path)
+    migrate(path,target_version=5)
     with sqlite3.connect(path) as c:
         assert c.execute('PRAGMA user_version').fetchone()[0]==5
         assert c.execute('SELECT * FROM people').fetchall()==before

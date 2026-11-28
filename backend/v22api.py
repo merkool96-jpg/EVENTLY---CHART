@@ -24,13 +24,13 @@ def register(app,db):
         return after
 
     @app.get('/api/v22/segments')
-    def segment_cards(start:str='',end:str=''):
+    def segment_cards(start:str='',end:str='',market_id:int|None=None):
         try:
             if start:date.fromisoformat(start)
             if end:date.fromisoformat(end)
             if start and end and start>end:raise ValueError()
         except ValueError:raise HTTPException(422,'Periodo segmenti non valido')
-        with db() as c:return segments(c,people_report(c),start,end)
+        with db() as c:return segments(c,people_report(c),start,end,market_id=market_id)
 
     @app.post('/api/v22/segments')
     def save_segment(body:dict):
