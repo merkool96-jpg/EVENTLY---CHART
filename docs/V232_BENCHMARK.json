@@ -1,0 +1,165 @@
+{
+  "method": "Three sequential FastAPI TestClient requests per endpoint, milliseconds, synthetic local SQLite, includes serialization, excludes network and browser",
+  "results": [
+    {
+      "profiles": 2000,
+      "events": 24,
+      "visits": 12000,
+      "cross_area": 2000,
+      "requests": {
+        "acquisition": {
+          "median_ms": 151.63,
+          "samples_ms": [
+            151.63,
+            146.5,
+            215.64
+          ]
+        },
+        "retention": {
+          "median_ms": 161.74,
+          "samples_ms": [
+            177.23,
+            150.8,
+            161.74
+          ]
+        },
+        "behavior": {
+          "median_ms": 142.86,
+          "samples_ms": [
+            151.77,
+            117.46,
+            142.86
+          ]
+        },
+        "markets": {
+          "median_ms": 159.0,
+          "samples_ms": [
+            180.41,
+            159.0,
+            158.92
+          ]
+        },
+        "change_filter": {
+          "median_ms": 134.39,
+          "samples_ms": [
+            134.39,
+            144.45,
+            105.75
+          ]
+        },
+        "analytics_csv": {
+          "median_ms": 135.59,
+          "samples_ms": [
+            196.47,
+            131.46,
+            135.59
+          ]
+        },
+        "people_page": {
+          "median_ms": 139.48,
+          "samples_ms": [
+            144.78,
+            139.48,
+            110.75
+          ]
+        },
+        "csv": {
+          "median_ms": 159.26,
+          "samples_ms": [
+            158.19,
+            163.16,
+            159.26
+          ]
+        },
+        "xlsx": {
+          "median_ms": 299.88,
+          "samples_ms": [
+            299.88,
+            273.08,
+            382.83
+          ]
+        }
+      }
+    },
+    {
+      "profiles": 10000,
+      "events": 24,
+      "visits": 60000,
+      "cross_area": 10000,
+      "requests": {
+        "acquisition": {
+          "median_ms": 881.73,
+          "samples_ms": [
+            881.73,
+            921.5,
+            825.54
+          ]
+        },
+        "retention": {
+          "median_ms": 914.9,
+          "samples_ms": [
+            914.9,
+            938.03,
+            910.28
+          ]
+        },
+        "behavior": {
+          "median_ms": 871.45,
+          "samples_ms": [
+            822.25,
+            871.45,
+            887.04
+          ]
+        },
+        "markets": {
+          "median_ms": 954.81,
+          "samples_ms": [
+            954.81,
+            1066.55,
+            841.57
+          ]
+        },
+        "change_filter": {
+          "median_ms": 895.42,
+          "samples_ms": [
+            895.42,
+            869.68,
+            959.63
+          ]
+        },
+        "analytics_csv": {
+          "median_ms": 866.88,
+          "samples_ms": [
+            866.88,
+            905.23,
+            766.21
+          ]
+        },
+        "people_page": {
+          "median_ms": 827.09,
+          "samples_ms": [
+            881.19,
+            821.39,
+            827.09
+          ]
+        },
+        "csv": {
+          "median_ms": 950.21,
+          "samples_ms": [
+            915.19,
+            950.21,
+            1026.32
+          ]
+        },
+        "xlsx": {
+          "median_ms": 1990.25,
+          "samples_ms": [
+            1854.11,
+            2015.41,
+            1990.25
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,8 +1,8 @@
 {
-  "release": "evently-v2.3.1",
+  "release": "evently-v2.3.2",
   "files": {
     ".github/workflows/ci.yml": {
-      "sha256": "f55b1196615f87b8ec489067c949e534b9e3ff5b4453deca96e352e427283cdb",
+      "sha256": "50b87c2a8dbe49fe3a45dbec1dc1183ff5f0c20bd27bd5d1cb003a4e58e364ee",
       "executable": false
     },
     ".gitignore": {
@@ -18,19 +18,23 @@
       "executable": true
     },
     "LEGGIMI-MAC.html": {
-      "sha256": "5217c7449c4a7b37b5d6c4d24e32e9ea26f4f2b29882f491f559c09ce40532c7",
+      "sha256": "a31f978910f122949e81ede3958539ddd4b593370ba664b3064db77ed83c29d3",
       "executable": false
     },
     "README.md": {
-      "sha256": "1e949401d0ee8705008ccc13c6d86d18b98f19d4a0ad737df2bcedafbb233749",
+      "sha256": "94d407c0e592c4647fda99ea1a251d9346e2bee45d5d5a85b84abbfe23850203",
       "executable": false
     },
     "TROVA_EVENTLY.command": {
       "sha256": "93e6c9c84bfe68190197bdba4f8a15450d13c6d8e248cf20dd9fcd96d1d856e9",
       "executable": true
     },
+    "backend/analytics_trust.py": {
+      "sha256": "3bb544cafaea808b3d348ba5ef4e31c47fa6420ffc046e02a70bd588373f1e57",
+      "executable": false
+    },
     "backend/app.py": {
-      "sha256": "1556f97a9bc448e33ee5e850de0257e446031950e5de9f94a04c4446f5a636a2",
+      "sha256": "2751175c26a4d331e8456e5f2e0ffbf13ed54b2b3fa8455b780ad2be573ca821",
       "executable": false
     },
     "backend/backup.py": {
@@ -58,7 +62,7 @@
       "executable": false
     },
     "backend/geography.py": {
-      "sha256": "1869c5ffd2b6669029c3c88cb1797fe812fa8d31762ed101cf50749e0368453c",
+      "sha256": "c02564303ad9707476516bc263a33d4827dfcf2d07f8b9863f4beac6d25b9a73",
       "executable": false
     },
     "backend/identity.py": {
@@ -74,7 +78,7 @@
       "executable": false
     },
     "backend/migrations.py": {
-      "sha256": "c4103ecfd6c48984dc43fd16ef4d681123dae943ea975e723f5a1572383877c2",
+      "sha256": "bfa943e4fc0e2d2bbe4763d800db25ec5e1f1d0e46f8d52a28369beb004e2658",
       "executable": false
     },
     "backend/operations.py": {
@@ -150,7 +154,7 @@
       "executable": false
     },
     "backend/tests/test_profiles_export.py": {
-      "sha256": "27c775dd107f5f24558bd0bae603061daa58007f28c33bdc700fc5b0ae910eff",
+      "sha256": "ada70cec83b4ed049a9b50fa0ca30bf99ccc26b19acdafc9ed7da1f26e27fd47",
       "executable": false
     },
     "backend/tests/test_revision.py": {
@@ -162,7 +166,7 @@
       "executable": false
     },
     "backend/tests/test_v21.py": {
-      "sha256": "a25a9c1c1d86ae682b8a2f744030ebc3906c48c2e3e75512461b8967f7aebc38",
+      "sha256": "8ca08096a22ec7a8be03504f3e9f3aca0b1cdebf18b60342c5b42fe096914fe3",
       "executable": false
     },
     "backend/tests/test_v22.py": {
@@ -177,12 +181,20 @@
       "sha256": "03c24ebda0e3cc386445b7b685d715ef2060d5a26f33bcec70b69c93ba6b5bb4",
       "executable": false
     },
+    "backend/tests/test_v232.py": {
+      "sha256": "0df1cd3ab8086cfd731c1aaeea7ec1410520d539a194c2d62990139994dd0162",
+      "executable": false
+    },
     "backend/tests/test_v2_contract.py": {
-      "sha256": "4ffeb96e34092419d821d3a5ef0d1f1f1125071d16429f07f9da66524d39748a",
+      "sha256": "51c5c9075a1e56f2df5366e045dbf2e6bcc08ea43116731b0e631ede8c979afc",
       "executable": false
     },
     "backend/v22api.py": {
       "sha256": "8a82305ad65f122482f9fee46d70a2958f5b835b00a2de0204b8e3b2ed9ec647",
+      "executable": false
+    },
+    "backend/v232api.py": {
+      "sha256": "783558931b58aa71c8d0eb54e5bc6a5b7d0597737ee56da6ce61c65a614a1b97",
       "executable": false
     },
     "backend/v23api.py": {
@@ -207,6 +219,10 @@
     },
     "docs/AUDIT_V231.md": {
       "sha256": "4c3879db8734d66ed839f010286295d08f52f0b846d9eae75b6d58cbd9449438",
+      "executable": false
+    },
+    "docs/AUDIT_V232.md": {
+      "sha256": "ba7680b27f2c3dc7c0fd0d4dfdbdc2b12c5b53897ed6605aae8277495bd9f83c",
       "executable": false
     },
     "docs/BENCHMARK_V12_COMPARISON.json": {
@@ -273,6 +289,10 @@
       "sha256": "66740d39fb44724e8ed240e670cb63a2acf9f7cd7e78f3e57857626d701b1c43",
       "executable": false
     },
+    "docs/RELEASE_V232.md": {
+      "sha256": "a31bd2c73cd0e751a4e5bcdff58180113d7d6515f5ee7c8486f5d47cc56df1d2",
+      "executable": false
+    },
     "docs/UX_FLOWS_V2.md": {
       "sha256": "f21fd7ab12feb3b6934f3848219c46c7e7cc0dbc0b86adb18295cb33875d3f4b",
       "executable": false
@@ -291,6 +311,10 @@
     },
     "docs/V22_RESULTS.md": {
       "sha256": "cbc633f808e12fdc13f8355ba0abc2bf0a438347bd67f36ec57831751c03543c",
+      "executable": false
+    },
+    "docs/V232_BENCHMARK.json": {
+      "sha256": "f2e7f84404c4519d11975c118ec1d4959b50fabece7860d65c65014d62b9a4c3",
       "executable": false
     },
     "docs/V23_ACCEPTANCE_TESTS.md": {
@@ -341,6 +365,22 @@
       "sha256": "8d286b88ca00419d9af27cf441e918b9f865881b4c7e06e314e4c4068158d2e4",
       "executable": false
     },
+    "docs/screenshots/v232/acquisizione.png": {
+      "sha256": "9768b4e9586b0880ece25717b9a1f52853663243470710a380eeacc478cf1eb2",
+      "executable": false
+    },
+    "docs/screenshots/v232/fidelizzazione.png": {
+      "sha256": "87b1c03503b748cbee484ebf6129866dbf49d242420cffbb8ae87745d685fdd8",
+      "executable": false
+    },
+    "docs/screenshots/v232/format.png": {
+      "sha256": "84f28f852cab770fc006c886e9f602cd4eb2e68b19090e97c93e3583d0b8503d",
+      "executable": false
+    },
+    "docs/screenshots/v232/mercati.png": {
+      "sha256": "443b2c99fffa559f48b148d6005f15087e4f25c5e2b576753e4f3d7a746f1205",
+      "executable": false
+    },
     "examples/partecipanti.csv": {
       "sha256": "f75c8661898fc40c9199696b9209d5fc33b14445bb29a9e90c0a31a6487d4fbf",
       "executable": false
@@ -386,11 +426,15 @@
       "executable": false
     },
     "frontend/e2e/v23.cjs": {
-      "sha256": "ebffbf1a500735376dac6ea62df5e35106a94d47f8c62cbdf45f955983785284",
+      "sha256": "49efd709de16e855e4dc414edb71e3c2f9462d4481c411b1737c8c3349a27479",
       "executable": false
     },
     "frontend/e2e/v231.cjs": {
-      "sha256": "84d73c4c0d0bc642b7b37cbc29136b4011fe7235c1e5ddabe82e270426f6c7c5",
+      "sha256": "130f85fbb9921397102763c38567b8ce1f0cd24c6970a7711986c31827f91af1",
+      "executable": false
+    },
+    "frontend/e2e/v232.cjs": {
+      "sha256": "d342ea8700e33813d763c7b040bd6b94209215f13e2a57ce1fccaff2f38d8670",
       "executable": false
     },
     "frontend/index.html": {
@@ -414,7 +458,11 @@
       "executable": false
     },
     "frontend/release-ui.zip": {
-      "sha256": "67fd88360558ee7dcb1e4cac8cdcc81dbae2024c47bf2a256a6ef69f56248ec4",
+      "sha256": "35bcd13959a59275f24e253272965f1dd7638602ab6056cb42215ebaf97213a1",
+      "executable": false
+    },
+    "frontend/src/Analytics232.tsx": {
+      "sha256": "30d3b7c487f89898ba98b95845f1dcdf7fc616bf5b6d5bfe4622ca6a362ecb9e",
       "executable": false
     },
     "frontend/src/CommunityUI.tsx": {
@@ -422,7 +470,7 @@
       "executable": false
     },
     "frontend/src/EventClassificationFields.tsx": {
-      "sha256": "cebbb8198108b3153f655a6a5bc822fe0c76538977592aa47cbf3874491179e6",
+      "sha256": "2c5c8147afea8fda1f14c0b3ca86ce24053e3069c9160a89cdac6debaccc221a",
       "executable": false
     },
     "frontend/src/EventsPage.tsx": {
@@ -446,11 +494,11 @@
       "executable": false
     },
     "frontend/src/V2Panels.tsx": {
-      "sha256": "70f11cedea57c52f8c219129593c04016bbf6a2fa72a731345cfebabab09df38",
+      "sha256": "b8d5518bf1455bb4b3d04ec70b209026a2d42bfeae0ee18d34ed1d79e96c8e0a",
       "executable": false
     },
     "frontend/src/main.tsx": {
-      "sha256": "cf63c8daeea9ddc144c346178c938d0438cadb3efa8237c872ff15949ac833fa",
+      "sha256": "651743c19760f22b057bd022b8a0012b5fe8b03367be6e1cc27d88c9536cca22",
       "executable": false
     },
     "frontend/src/peopleSorting.ts": {
@@ -458,7 +506,7 @@
       "executable": false
     },
     "frontend/src/style.css": {
-      "sha256": "d704c1862240e1762d3ed7e37942ff2750af78b0ae262b10fd8b3b72aebc3207",
+      "sha256": "2ead30f42b659ba801fb114a6c16f06d388ce809287e837e7fde6648a54f1f3b",
       "executable": false
     },
     "frontend/tailwind.config.js": {
@@ -485,12 +533,16 @@
       "sha256": "1d698f73a6f11b5b9d9c017137035c741f8d52bf7f51336355ced4454990ef64",
       "executable": false
     },
+    "scripts/benchmark_v232.py": {
+      "sha256": "513629debac4195e88396f3d4834f9cd83ff22e25ae67d3229678cf2a94ae172",
+      "executable": false
+    },
     "scripts/build_release_ui.py": {
       "sha256": "01dd63f00b14062c5407814b273d87d99a16aff7c27ce1f7d2e34c9e3dde0b92",
       "executable": false
     },
     "scripts/build_update_manifest.py": {
-      "sha256": "596200ec7a071c0694fd573fcbbf8577b34a01affafb23f132874c9e44541d5a",
+      "sha256": "b4a6edbde10252716b650f497c8efe2b772705851cc8cb7194755ff3c3849dff",
       "executable": false
     },
     "scripts/find_installation.py": {
@@ -514,7 +566,7 @@
       "executable": false
     },
     "scripts/verify_v2_update.py": {
-      "sha256": "71f746bad52cecb22431828ec7df765bb9685056f47e76ba6dd8d87d4e03e52d",
+      "sha256": "c0784b5bdfdf7a0132106f3d8f14c939649696735ba5ff7b5561c746b2f8f2a8",
       "executable": false
     }
   }

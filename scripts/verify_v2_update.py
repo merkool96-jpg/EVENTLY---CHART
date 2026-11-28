@@ -11,7 +11,7 @@ import tempfile
 from scripts.update import apply_update
 
 ROOT=Path(__file__).resolve().parent.parent
-BASE='v2.2.1'
+BASE='74390dc'
 
 
 def snapshot(path):
@@ -64,14 +64,14 @@ if c.get('/api/health').json().get('schema_version',0)>=6:
         launch=r'''from backend.app import app
 from fastapi.testclient import TestClient
 c=TestClient(app)
-assert c.get('/api/health').json()['version']=='2.3.1'
+assert c.get('/api/health').json()['version']=='2.3.2'
 import re
 home=c.get('/')
 assert home.status_code==200
 script=re.search(r'src="([^"]+\.js)"',home.text)
 assert script
 asset=c.get(script.group(1))
-assert 'Classificazione dell’evento' in asset.text and 'Geografia & Cross-Area' in asset.text
+assert 'Modalità di ingresso' in asset.text and 'Acquisizione & Crescita' in asset.text
 assert c.get('/api/dashboard').json()['attendance']==2
 assert c.get('/api/v2/people').json()['total']==2
 '''
@@ -83,7 +83,7 @@ assert {r['kind'] for r in profile['records']}=={'vip','tag','reward','note'}
 '''
         subprocess.run([sys.executable,'-c',launch],cwd=target,env=env,check=True,capture_output=True)
         with sqlite3.connect(database) as c:
-            assert c.execute('PRAGMA user_version').fetchone()[0]==6
+            assert c.execute('PRAGMA user_version').fetchone()[0]==7
             assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
             assert c.execute('PRAGMA foreign_key_check').fetchall()==[]
             for table,data in before.items():
@@ -114,7 +114,7 @@ assert {r['kind'] for r in profile['records']}=={'vip','tag','reward','note'}
         result=subprocess.run([sys.executable,'-c',check],cwd=rollback,env=rollback_env,check=True,capture_output=True,text=True)
         assert int(result.stdout.strip())==previous_schema,result.stdout
         assert snapshot(restored)==before
-        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':6,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'rollback_verified':True,'bundled_ui_verified':True,'scope':'temporary synthetic installation only'},indent=2))
+        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':7,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'rollback_verified':True,'bundled_ui_verified':True,'scope':'temporary synthetic installation only'},indent=2))
 
 
 if __name__=='__main__':main()
