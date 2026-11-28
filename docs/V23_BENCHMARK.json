@@ -1,0 +1,245 @@
+{
+  "method": "Three sequential FastAPI TestClient requests per endpoint, milliseconds, synthetic local SQLite, includes serialization, excludes network and browser",
+  "results": [
+    {
+      "profiles": 2000,
+      "events": 24,
+      "visits": 12000,
+      "cross_area": 2000,
+      "requests": {
+        "overview_legacy": {
+          "median_ms": 128.43,
+          "samples_ms": [
+            136.07,
+            108.75,
+            128.43
+          ]
+        },
+        "overview_total": {
+          "median_ms": 143.79,
+          "samples_ms": [
+            145.83,
+            143.79,
+            143.21
+          ]
+        },
+        "overview_milano": {
+          "median_ms": 131.7,
+          "samples_ms": [
+            108.61,
+            140.54,
+            131.7
+          ]
+        },
+        "overview_sicilia": {
+          "median_ms": 137.75,
+          "samples_ms": [
+            128.29,
+            137.75,
+            150.26
+          ]
+        },
+        "journey_profile": {
+          "median_ms": 121.01,
+          "samples_ms": [
+            121.01,
+            115.4,
+            125.8
+          ]
+        },
+        "journey_cohort": {
+          "median_ms": 151.18,
+          "samples_ms": [
+            137.82,
+            151.18,
+            162.24
+          ]
+        },
+        "loyalty_global_3": {
+          "median_ms": 119.12,
+          "samples_ms": [
+            99.92,
+            140.27,
+            119.12
+          ]
+        },
+        "loyalty_local_5": {
+          "median_ms": 131.02,
+          "samples_ms": [
+            121.67,
+            136.27,
+            131.02
+          ]
+        },
+        "comparison": {
+          "median_ms": 146.72,
+          "samples_ms": [
+            117.8,
+            146.72,
+            158.6
+          ]
+        },
+        "insights": {
+          "median_ms": 133.89,
+          "samples_ms": [
+            133.89,
+            143.43,
+            107.39
+          ]
+        },
+        "report_xlsx": {
+          "median_ms": 143.11,
+          "samples_ms": [
+            137.88,
+            143.11,
+            171.15
+          ]
+        },
+        "people_page": {
+          "median_ms": 137.18,
+          "samples_ms": [
+            147.33,
+            137.18,
+            104.02
+          ]
+        },
+        "csv": {
+          "median_ms": 144.23,
+          "samples_ms": [
+            197.56,
+            144.23,
+            143.37
+          ]
+        },
+        "xlsx": {
+          "median_ms": 293.28,
+          "samples_ms": [
+            279.71,
+            323.18,
+            293.28
+          ]
+        }
+      }
+    },
+    {
+      "profiles": 10000,
+      "events": 24,
+      "visits": 60000,
+      "cross_area": 10000,
+      "requests": {
+        "overview_legacy": {
+          "median_ms": 698.68,
+          "samples_ms": [
+            721.46,
+            698.68,
+            693.71
+          ]
+        },
+        "overview_total": {
+          "median_ms": 751.64,
+          "samples_ms": [
+            751.64,
+            793.01,
+            735.92
+          ]
+        },
+        "overview_milano": {
+          "median_ms": 873.86,
+          "samples_ms": [
+            841.4,
+            1550.42,
+            873.86
+          ]
+        },
+        "overview_sicilia": {
+          "median_ms": 898.72,
+          "samples_ms": [
+            898.72,
+            770.52,
+            979.72
+          ]
+        },
+        "journey_profile": {
+          "median_ms": 792.72,
+          "samples_ms": [
+            792.72,
+            808.76,
+            733.02
+          ]
+        },
+        "journey_cohort": {
+          "median_ms": 902.39,
+          "samples_ms": [
+            915.72,
+            902.39,
+            810.51
+          ]
+        },
+        "loyalty_global_3": {
+          "median_ms": 801.46,
+          "samples_ms": [
+            801.46,
+            830.99,
+            712.2
+          ]
+        },
+        "loyalty_local_5": {
+          "median_ms": 760.43,
+          "samples_ms": [
+            782.55,
+            748.75,
+            760.43
+          ]
+        },
+        "comparison": {
+          "median_ms": 857.12,
+          "samples_ms": [
+            883.54,
+            751.86,
+            857.12
+          ]
+        },
+        "insights": {
+          "median_ms": 861.99,
+          "samples_ms": [
+            861.99,
+            1020.44,
+            796.38
+          ]
+        },
+        "report_xlsx": {
+          "median_ms": 853.97,
+          "samples_ms": [
+            853.97,
+            924.97,
+            793.58
+          ]
+        },
+        "people_page": {
+          "median_ms": 888.74,
+          "samples_ms": [
+            980.73,
+            797.76,
+            888.74
+          ]
+        },
+        "csv": {
+          "median_ms": 922.72,
+          "samples_ms": [
+            902.76,
+            922.72,
+            935.59
+          ]
+        },
+        "xlsx": {
+          "median_ms": 1983.71,
+          "samples_ms": [
+            1983.71,
+            1826.82,
+            2062.48
+          ]
+        }
+      }
+    }
+  ]
+}

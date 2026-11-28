@@ -4,13 +4,14 @@ import argparse
 import os
 from pathlib import Path
 import sqlite3
+import shutil
 import subprocess
 import sys
 import tempfile
 from scripts.update import apply_update
 
 ROOT=Path(__file__).resolve().parent.parent
-BASE='4cb44ae'
+BASE='v2.2.1'
 
 
 def snapshot(path):
@@ -23,7 +24,7 @@ def snapshot(path):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--base',default=BASE);args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--base',default=BASE);parser.add_argument('--source',type=Path,default=ROOT);args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix='evently-v2-upgrade-') as temporary:
         target=Path(temporary)/'previous';target.mkdir()
         archive=subprocess.run(['git','archive',args.base],cwd=ROOT,capture_output=True,check=True).stdout
@@ -50,7 +51,7 @@ if c.get('/api/health').json().get('schema_version',0)>=5:
         subprocess.run([sys.executable,'-c',seed],cwd=target,env=env,check=True,capture_output=True)
         before=snapshot(database)
         with sqlite3.connect(database) as c:previous_schema=c.execute('PRAGMA user_version').fetchone()[0]
-        backup=apply_update(ROOT,target,False)
+        backup=apply_update(args.source,target,False)
         with sqlite3.connect(database) as c:assert c.execute('PRAGMA user_version').fetchone()[0]==previous_schema
         launch='''from backend.app import app
 from fastapi.testclient import TestClient
@@ -67,7 +68,7 @@ assert {r['kind'] for r in profile['records']}=={'vip','tag','reward','note'}
 '''
         subprocess.run([sys.executable,'-c',launch],cwd=target,env=env,check=True,capture_output=True)
         with sqlite3.connect(database) as c:
-            assert c.execute('PRAGMA user_version').fetchone()[0]==5
+            assert c.execute('PRAGMA user_version').fetchone()[0]==6
             assert c.execute('PRAGMA integrity_check').fetchone()[0]=='ok'
             assert c.execute('PRAGMA foreign_key_check').fetchall()==[]
             for table,data in before.items():
@@ -80,7 +81,25 @@ assert {r['kind'] for r in profile['records']}=={'vip','tag','reward','note'}
         compatible=json.loads((backup/'coppia-compatibile.json').read_text())
         verified=target/compatible['database_precedente']
         assert snapshot(verified)==before,'Backup does not match every pre-update table/row'
-        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':5,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'scope':'temporary synthetic installation only'},indent=2))
+        # Reconstruct the rollback pair on a separate installation and reopen it with old code.
+        rollback=Path(temporary)/'rollback'
+        shutil.copytree(target,rollback,ignore=shutil.ignore_patterns('backups','__pycache__'))
+        old_files=json.loads((backup/'ripristino.json').read_text())
+        for relative,existed in old_files.items():
+            dest=rollback/relative
+            if existed:
+                shutil.copy2(backup/'codice'/relative,dest)
+            else:
+                dest.unlink(missing_ok=True)
+        restored=rollback/'backend/evently.db'
+        shutil.copy2(verified,restored)
+        assert snapshot(restored)==before
+        check="from backend.app import app; from fastapi.testclient import TestClient; print(TestClient(app).get('/api/health').json()['schema_version'])"
+        rollback_env={**env,'EVENTLY_DB':str(restored),'PYTHONPATH':str(rollback)}
+        result=subprocess.run([sys.executable,'-c',check],cwd=rollback,env=rollback_env,check=True,capture_output=True,text=True)
+        assert int(result.stdout.strip())==previous_schema,result.stdout
+        assert snapshot(restored)==before
+        print(json.dumps({'base':args.base,'schema_before':previous_schema,'schema_after':6,'legacy_tables_preserved':list(before),'database_backup_verified':True,'code_backup_verified':True,'rollback_verified':True,'scope':'temporary synthetic installation only'},indent=2))
 
 
 if __name__=='__main__':main()

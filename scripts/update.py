@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 
 SOURCE=Path(__file__).resolve().parent.parent
 sys.path.insert(0,str(SOURCE))
-from backend.migrations import backup_database
+from backend.migrations import SCHEMA_VERSION, backup_database
 
 PROTECTED={'.git','.venv','node_modules','dist','backups','.evently-local','.env','exports','attachments'}
 
@@ -76,11 +76,11 @@ def apply_update(source,target,check_running=True):
     verified=None
     if database.exists():
         with sqlite3.connect(database.as_uri()+'?mode=ro',uri=True) as connection:
-            if connection.execute('PRAGMA user_version').fetchone()[0]>5:
+            if connection.execute('PRAGMA user_version').fetchone()[0]>SCHEMA_VERSION:
                 raise ValueError('Il database usa una versione più recente. Aggiornamento interrotto: usa un pacchetto più nuovo.')
         verified=backup_database(database)
         print('Backup database verificato:',verified,flush=True)
-    (backup/'coppia-compatibile.json').write_text(json.dumps({'database_precedente':str(verified.relative_to(target)) if verified else None,'schema_massimo_codice_nuovo':5,'istruzioni':'Per tornare indietro, usare insieme codice/ e una copia del database_precedente, con EVENTLY fermo. Non aprire schema5 con codice V2.1 o precedente.'},indent=2))
+    (backup/'coppia-compatibile.json').write_text(json.dumps({'database_precedente':str(verified.relative_to(target)) if verified else None,'schema_massimo_codice_nuovo':SCHEMA_VERSION,'istruzioni':'Per tornare indietro, usare insieme codice/ e una copia del database_precedente, con EVENTLY fermo. Ripristinare sempre la coppia codice e database della stessa versione.'},indent=2))
     old={}
     # Preserve and verify every overwritten file before changing any source.
     for relative in files:

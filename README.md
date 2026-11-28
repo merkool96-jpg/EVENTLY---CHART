@@ -1,4 +1,4 @@
-# EVENTLY V2.2.1
+# EVENTLY V2.3
 
 EVENTLY organizza eventi, partecipanti, presenze e relazioni della community sul tuo computer. React/Vite/TypeScript/Tailwind, FastAPI, SQLite e importazione XLSX/XLS/CSV locali. Nessun servizio a pagamento, account o API AI necessario. Internet serve per installare le dipendenze gratuite al primo avvio o quando cambiano; l'uso successivo è locale.
 
@@ -9,22 +9,32 @@ V2.2.1 stabilizza la riassegnazione CRM (solo identità originali coinvolte, aud
 ## Aggiornamento semplice sul Mac
 
 1. Chiudi EVENTLY premendo **Ctrl+C nella finestra Terminale che lo ha avviato**.
-2. Scarica e decomprimi l'unico [pacchetto unico V2.2.1](https://github.com/merkool96-jpg/EVENTLY---CHART/archive/refs/tags/v2.2.1.zip).
+2. Decomprimi il pacchetto unico `EVENTLY-V2.3-Mac.zip`.
 3. Nella cartella **appena scaricata**, fai doppio clic su **AGGIORNA_EVENTLY.command**.
 4. Nella finestra di scelta, seleziona la **vecchia cartella EVENTLY che usi già**, quella che contiene i dati. Attendi «Aggiornamento completato».
 5. Dalla **vecchia cartella**, riapri **AVVIA_EVENTLY.command**. Lascia aperto il Terminale; si apre il browser su **http://127.0.0.1:8765**.
 
-Non spostare il database e non sostituire manualmente la vecchia cartella. Il comando conserva database e file locali, verifica il pacchetto e salva codice e database precedenti. Prima della migrazione allo schema5 viene creato un ulteriore backup SQLite verificato. Se macOS blocca il comando, usa clic destro → Apri; le restrizioni possono variare con la versione di macOS. Finder e Gatekeeper non sono riproducibili in questo ambiente Linux.
+Non spostare il database e non sostituire manualmente la vecchia cartella. Il comando conserva database e file locali, verifica il pacchetto e salva codice e database precedenti. Prima della migrazione allo schema 6 viene creato un ulteriore backup SQLite verificato. Se macOS blocca il comando, usa clic destro → Apri; le restrizioni possono variare con la versione di macOS. Finder e Gatekeeper non sono riproducibili in questo ambiente Linux.
 
 Prerequisiti: Python 3.12+ e Node.js LTS22+ con npm. Per una nuova installazione, apri direttamente AVVIA_EVENTLY.command. Non avviare due copie contemporaneamente.
 
-In **Overview** c'è un solo grafico con due pulsanti: **Valore attribuito** mostra il valore attribuito, **Presenze** mostra i presenti confermati per evento. Non aggiunge una seconda scheda. Versione riconoscibile in Impostazioni: **V2.2.1 · locale e gratuito**.
+In **Overview** c'è un solo grafico con due pulsanti: **Valore attribuito** mostra il valore attribuito, **Presenze** mostra i presenti confermati per evento. Non aggiunge una seconda scheda. Versione riconoscibile in Impostazioni: **V2.3 · locale e gratuito**.
 
 ### Se hai tante cartelle EVENTLY
 
 Lascia aperta la copia che mostra i tuoi dati. Dal pacchetto nuovo apri **TROVA_EVENTLY.command**: individua il server locale sulle porte abituali e apre il Finder evidenziando AVVIA_EVENTLY.command nella cartella in uso, senza aprire o modificare il database. Se trova più copie o nessuna, non ne sceglie una arbitrariamente. Mantieni aperto quel Finder. Crea un alias di AVVIA_EVENTLY.command (clic destro → Crea alias), sposta **solo l'alias** sulla Scrivania e chiamalo EVENTLY: da allora avvia sempre quello. Non spostare né rinominare la cartella applicativa o il database.
 
 Poi ferma il server con Ctrl+C nel suo Terminale e lancia AGGIORNA_EVENTLY.command dal pacchetto nuovo, scegliendo **la cartella appena individuata**, non quella del download. Riapri dall'alias; nel browser premi Cmd+Maiusc+R e controlla i pulsanti Valore attribuito / Presenze sopra il grafico. Non serve reimportare file o ripristinare nuovamente il database. Il rilevatore è collaudato con processi simulati; l'apertura fisica del Finder richiede il Mac.
+
+## Novità V2.3 da provare
+
+- In **Eventi**, apri la classificazione di un evento oppure seleziona più eventi storici. Crea le voci di catalogo necessarie e verifica l'anteprima. Imposta la completezza delle presenze quando hai verificato la fonte.
+- In **Overview**, usa il selettore **Mercato analizzato**. Controlla presenze e persone uniche e apri il pubblico Cross-Area. Il totale comprende anche gli eventi da classificare.
+- In **Community Insights**, apri **Loyalty**, **Customer Journey**, **Cross-Area** o **Strategic Insights**. Il periodo seleziona gli eventi iniziali e il ritorno può avvenire dopo la fine del periodo. La percentuale definitiva richiede calendario e presenze sufficienti.
+- In **Performance eventi**, seleziona due gruppi in **Event Comparison Pro**. Apri gli eventi o i partecipanti comuni. Il valore attribuito è convenzionale.
+- Dopo l'aggiornamento controlla in **Impostazioni** la versione V2.3, apri un evento storico e un profilo con dati noti, verifica la Top 50 e individua il backup pre-aggiornamento.
+
+[Definizioni](docs/V23_METRIC_DEFINITIONS.md) · [Prove e rilascio](docs/RELEASE_V23.md)
 
 ## Novità V2.2 da provare
 
@@ -59,7 +69,7 @@ Archiviare un evento mantiene normalmente lo storico. **Escludi dalle statistich
 
 Il database abituale è `backend/evently.db`, escluso da Git. `EVENTLY_DB` permette un percorso di sviluppo alternativo; l'updater Mac gestisce l'installazione standard nella vecchia cartella. Non usare dati personali per le prove. Le fusioni distruttive delle primissime versioni V1 non sono ricostruibili senza una fonte o backup precedente: non viene inventata provenienza.
 
-In `backend/backups/aggiornamento-…/` sono salvati codice sovrascritto e file del pacchetto; `coppia-compatibile.json` indica il backup pre-aggiornamento abbinato. Per tornare alla V2.1 occorrono **codice V2.1 e copia DB schema4**, a programma fermo: non aprire lo schema5 con codice precedente. Il ripristino dall'interfaccia verifica e migra una copia allo schema corrente.
+In `backend/backups/aggiornamento-…/` sono salvati codice sovrascritto e file del pacchetto; `coppia-compatibile.json` indica il backup pre-aggiornamento abbinato. Per tornare alla V2.2.1, ferma EVENTLY. Conserva una copia del database corrente e dell'installazione. In una copia della cartella applicativa, ripristina da `codice/` i file preesistenti e rimuovi dalla copia i file marcati `false` in `ripristino.json`. Colloca una copia del backup indicato da `coppia-compatibile.json` in `backend/evently.db`, senza riutilizzare file SQLite `-wal`, `-shm` o `-journal` della versione aggiornata. Avvia e verifica la copia recuperata. Il ripristino dall'interfaccia verifica e migra una copia allo schema corrente.
 
 ## Sviluppo e test isolati
 
@@ -99,4 +109,4 @@ Il manifest rileva corruzioni del pacchetto, non autentica un'origine sconosciut
 EVENTLY_DB=/tmp/evently-v21-upgrade-control.db .venv/bin/python -m scripts.verify_v2_update --base f08e73e
 ```
 
-Questa seconda simulazione verifica specificamente V2.0.1→V2.1/schema4→4; la simulazione senza `--base` verifica ancora V1.2→V2.1/schema3→4. Confronta tutte le colonne e righe preesistenti, oltre a backup codice/DB e integrità/FK.
+Con `--base f08e73e` si prova l'aggiornamento diretto dalla V2.0.1. Senza `--base` si parte dalla V2.2.1. La prova confronta le righe preesistenti, riapre il backup con il codice precedente e verifica integrità e riferimenti.
